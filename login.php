@@ -2,7 +2,12 @@
 require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
 require_once __DIR__ . '/inc/login-rate-limit.php';
+header('Cache-Control: no-store');
 if (current_user()) { header('Location: projects'); exit; }
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['local'] ?? null) !== '1' && portal_sso_enabled()) {
+    header('Location: sso', true, 303);
+    exit;
+}
 $error = $_SESSION['portal_sso_error'] ?? '';
 unset($_SESSION['portal_sso_error']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

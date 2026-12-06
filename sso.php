@@ -46,4 +46,4 @@ try {
 }
 
 unset($_SESSION['portal_pending']['stromplaner']);
-header('Location: login', true, 303);
+header('Location: login?local=1', true, 303);
