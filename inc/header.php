@@ -42,8 +42,7 @@ function app_asset_url(string $path = ''): string {
     }
     return $url;
 }
-$stromplanerLogoUrl = $brand['logo_path'] && is_file(dirname(__DIR__) . '/' . $brand['logo_path'])
-    ? app_asset_url($brand['logo_path']) : '';
+$stromplanerLogoUrl = app_asset_url('assets/stromplaner.svg');
 $portalLogoUrl = $portalBrand['logo_url'] ?? '';
 $companyLogoUrl = !$brandOverrides || $brandOverrides['logo_source'] === 'stromplaner'
     ? $stromplanerLogoUrl : $portalLogoUrl;

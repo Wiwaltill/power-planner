@@ -2,9 +2,9 @@
   <div class="card-body">
     <h2 class="h5">Corporate Design</h2>
     <?php if (!$portalDesignMode): ?>
-      <p class="small text-body-secondary">Firmenname, Logo und Farben für den Stromplaner. Das Logo erscheint auch im PDF-Druck.</p>
+      <p class="small text-body-secondary">Firmenname und Farben für den Stromplaner.</p>
     <?php endif; ?>
-    <form method="post" enctype="multipart/form-data" data-brand-form data-app-name="<?= e(APP_NAME) ?>">
+    <form method="post" data-brand-form data-app-name="<?= e(APP_NAME) ?>">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="save_corporate_design">
       <?php if ($portalDesignMode): ?>
@@ -30,18 +30,6 @@
         <input class="form-control" name="company_name" maxlength="120" value="<?= e($brand['company_name']) ?>" placeholder="Musterfirma">
       </label>
       <?php endif; ?>
-      <fieldset data-brand-logo-fields class="mb-3">
-      <label class="form-label d-block"><?= $portalDesignMode ? 'Stromplaner-Logo hochladen' : 'Firmenlogo' ?>
-        <input class="form-control" type="file" name="logo" accept="image/png,image/jpeg,image/webp">
-        <small class="text-body-secondary">PNG, JPG oder WebP · maximal 5 MB · transparentes PNG empfohlen</small>
-      </label>
-      <div data-brand-saved-logo>
-        <?php if ($stromplanerLogoUrl): ?>
-          <?php if (!$portalDesignMode): ?><img src="<?= e($stromplanerLogoUrl) ?>" alt="Firmenlogo" class="brand-setting-logo"><?php endif; ?>
-          <label class="form-check mt-2"><input class="form-check-input" type="checkbox" name="remove_logo" value="1"> Logo entfernen</label>
-        <?php endif; ?>
-      </div>
-      </fieldset>
       <fieldset data-brand-color-fields>
       <div class="row g-3 mt-1 mb-3">
         <?php foreach (['primary_color' => 'Hauptfarbe (Buttons und Akzente)', 'header_color' => 'Headerfarbe'] as $brandKey => $brandLabel): ?>
@@ -81,7 +69,7 @@
       <?php if (!$portalDesignMode): ?>
       <div class="rounded p-3 mb-3" data-brand-preview style="background:<?= e($brand['header_color']) ?>;color:<?= brand_ink($brand['header_color']) ?>">
         <div class="d-flex align-items-center gap-2">
-          <img class="brand-preview-logo" data-brand-preview-logo alt="" <?php if ($brand['logo_path']): ?>src="<?= e(app_asset_url($brand['logo_path'])) ?>"<?php else: ?>hidden<?php endif; ?>>
+          <img class="brand-preview-logo" src="<?= e($stromplanerLogoUrl) ?>" alt="">
           <strong data-brand-preview-title><?= e(corporate_title($brand)) ?></strong>
         </div>
         <span class="d-block small">Header-Vorschau</span>

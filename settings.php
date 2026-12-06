@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_corporate_design') {
     try {
-        save_corporate_design($_POST, $_FILES['logo'] ?? [], portal_sso_uses_branding($ssoConfig));
+        save_corporate_design($_POST, portal_sso_uses_branding($ssoConfig));
         $_SESSION['flash_message'] = 'Design gespeichert.';
         header('Location: settings#settings-brand', true, 303);
         exit;
@@ -56,7 +56,7 @@ require __DIR__ . '/inc/header.php';
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
       <h1 class="h3 mb-1">System</h1>
-      <div class="small-muted">Marken, Kategorien, Anschlüsse, Projekt-Tags und Firmenlogo verwalten.</div>
+      <div class="small-muted">Marken, Kategorien, Anschlüsse, Projekt-Tags und Corporate Design verwalten.</div>
     </div>
   </div>
   <?php if ($message): ?><div class="alert alert-success"><?= e($message) ?></div><?php endif; ?>

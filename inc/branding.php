@@ -13,7 +13,7 @@ function brand_ink(string $color): string {
 }
 
 function corporate_design(): array {
-    $brand = ['company_name' => setting_get('brand_company_name'), 'logo_path' => setting_get('company_logo')];
+    $brand = ['company_name' => setting_get('brand_company_name')];
     foreach (['primary_color', 'header_color'] as $key) {
         $color = setting_get('brand_' . $key);
         $brand[$key] = brand_color($color) ? $color : '#0d6efd';
@@ -33,7 +33,7 @@ function portal_brand_overrides(): array {
     ];
 }
 
-function save_corporate_design(array $input, array $upload, bool $portalMode): void {
+function save_corporate_design(array $input, bool $portalMode): void {
     $values = [];
     if ($portalMode) {
         $colors = $input['portal_colors'] ?? null;
@@ -48,7 +48,6 @@ function save_corporate_design(array $input, array $upload, bool $portalMode): v
         $values['brand_portal_own_logo'] = $logoSource === 'stromplaner' ? '1' : '0';
     } else {
         $colors = 'local';
-        $logoSource = 'stromplaner';
         $name = trim((string)($input['company_name'] ?? ''));
         if (!preg_match('/\A[^\x00-\x1f\x7f]{0,120}\z/u', $name)) {
             throw new InvalidArgumentException('Bitte einen Firmennamen mit maximal 120 Zeichen eingeben.');
@@ -64,28 +63,13 @@ function save_corporate_design(array $input, array $upload, bool $portalMode): v
         }
     }
 
-    $newLogo = '';
-    if ($logoSource === 'stromplaner') {
-        if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) $newLogo = upload_company_logo($upload);
-        if ($newLogo !== '' || isset($input['remove_logo'])) $values['company_logo'] = $newLogo;
-    }
-
     $pdo = db();
+    $pdo->beginTransaction();
     try {
-        $pdo->beginTransaction();
-        $oldLogo = '';
-        if (isset($values['company_logo'])) {
-            $oldLogo = (string)$pdo->query("SELECT setting_value FROM app_settings WHERE setting_key = 'company_logo' FOR UPDATE")->fetchColumn();
-        }
         foreach ($values as $key => $value) setting_set($key, $value);
         $pdo->commit();
     } catch (Throwable $exception) {
         if ($pdo->inTransaction()) $pdo->rollBack();
-        if ($newLogo !== '') @unlink(dirname(__DIR__) . '/' . $newLogo);
         throw $exception;
-    }
-    if (isset($values['company_logo']) && $oldLogo !== $newLogo
-        && preg_match('~\Auploads/company-logo(?:-[a-f0-9]{32})?\.(?:png|jpg|gif|webp)\z~', $oldLogo)) {
-        @unlink(dirname(__DIR__) . '/' . $oldLogo);
     }
 }

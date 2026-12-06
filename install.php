@@ -12,29 +12,6 @@ $error = '';
 $success = false;
 
 function h($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
-function install_upload_logo(PDO $pdo): void {
-    if (empty($_FILES['firm_logo']['name'])) return;
-    if (($_FILES['firm_logo']['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK || empty($_FILES['firm_logo']['tmp_name'])) {
-        throw new RuntimeException('Logo konnte nicht hochgeladen werden.');
-    }
-    if (($_FILES['firm_logo']['size'] ?? 0) > 2 * 1024 * 1024) {
-        throw new RuntimeException('Das Logo darf maximal 2 MB groß sein.');
-    }
-    $info = @getimagesize($_FILES['firm_logo']['tmp_name']);
-    $allowed = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/gif' => 'gif', 'image/webp' => 'webp'];
-    if (!$info || empty($info['mime']) || !isset($allowed[$info['mime']])) {
-        throw new RuntimeException('Erlaubt sind PNG, JPG, GIF und WebP.');
-    }
-    $uploadDir = __DIR__ . '/uploads';
-    if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
-    $filename = 'company-logo.' . $allowed[$info['mime']];
-    foreach (glob($uploadDir . '/company-logo.*') ?: [] as $old) @unlink($old);
-    if (!move_uploaded_file($_FILES['firm_logo']['tmp_name'], $uploadDir . '/' . $filename)) {
-        throw new RuntimeException('Logo konnte nicht gespeichert werden.');
-    }
-    $stmt = $pdo->prepare('INSERT INTO app_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)');
-    $stmt->execute(['company_logo', 'uploads/' . $filename]);
-}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $dbHost = trim($_POST['db_host'] ?? 'localhost');
     $dbName = trim($_POST['db_name'] ?? '');
@@ -56,7 +33,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->exec($sql);
             $stmt = $pdo->prepare('INSERT INTO users (name, email, password_hash, role, active) VALUES (?, ?, ?, "admin", 1)');
             $stmt->execute([$adminName, $adminEmail, password_hash($adminPass, PASSWORD_DEFAULT)]);
-            install_upload_logo($pdo);
             if (!is_dir(__DIR__ . '/config')) mkdir(__DIR__ . '/config', 0755, true);
             $config = "<?php\n";
             $config .= "define('DB_HOST', " . var_export($dbHost, true) . ");\n";
@@ -92,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <a class="btn btn-primary" href="login">Zum Login</a>
         <?php else: ?>
           <?php if ($error): ?><div class="alert alert-danger"><?= h($error) ?></div><?php endif; ?>
-          <form enctype="multipart/form-data" method="post" class="row g-3"><?= csrf_field() ?>
+          <form method="post" class="row g-3"><?= csrf_field() ?>
             <h2 class="h5">Datenbank</h2>
             <div class="col-md-6"><label class="form-label">Host</label><input class="form-control" name="db_host" value="<?= h($_POST['db_host'] ?? 'localhost') ?>" required></div>
             <div class="col-md-6"><label class="form-label">Datenbankname</label><input class="form-control" name="db_name" value="<?= h($_POST['db_name'] ?? '') ?>" required></div>
@@ -101,7 +77,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <hr>
             <h2 class="h5">System</h2>
             <div class="col-12"><label class="form-label">App-Name</label><input class="form-control" name="app_name" value="<?= h($_POST['app_name'] ?? 'Stromplaner') ?>"></div>
-            <div class="col-12"><label class="form-label">Firmenlogo</label><input type="file" name="firm_logo" class="form-control" accept="image/png,image/jpeg,image/gif,image/webp"><div class="form-text">Optional. Wird später im PDF-Export genutzt.</div></div>
             <hr>
             <h2 class="h5">Erster Admin</h2>
             <div class="col-md-6"><label class="form-label">Name</label><input class="form-control" name="admin_name" value="<?= h($_POST['admin_name'] ?? '') ?>" required></div>

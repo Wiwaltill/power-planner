@@ -44,35 +44,21 @@
     if (!colors || !source) return;
 
     const colorFields = form.querySelector('[data-brand-color-fields]');
-    const logoFields = form.querySelector('[data-brand-logo-fields]');
     const panel = form.querySelector('[data-logo-preview-panel]');
     const preview = panel.querySelector('[data-logo-source-preview]');
     const empty = panel.querySelector('[data-logo-source-empty]');
-    let objectUrl = null;
     function updateFields() {
       const useStromplanerLogo = source.value === 'stromplaner';
       colorFields.hidden = colorFields.disabled = colors.value !== 'local';
-      logoFields.hidden = logoFields.disabled = !useStromplanerLogo;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      objectUrl = null;
-      const file = form.elements.logo.files[0];
-      if (useStromplanerLogo && file && ['image/png','image/jpeg','image/webp'].includes(file.type)) {
-        objectUrl = URL.createObjectURL(file);
-      }
-      const url = useStromplanerLogo
-        ? objectUrl || (!form.elements.remove_logo?.checked ? panel.dataset.stromplanerLogo : '')
-        : panel.dataset.portalLogo;
+      const url = useStromplanerLogo ? panel.dataset.stromplanerLogo : panel.dataset.portalLogo;
       preview.hidden = !url;
       empty.hidden = Boolean(url);
       if (url) preview.src = url;
       else preview.removeAttribute('src');
     }
     form.addEventListener('change', updateFields);
-    window.addEventListener('pagehide', () => { if (objectUrl) URL.revokeObjectURL(objectUrl); });
     updateFields();
   });
-  let previewFile=null, previewUrl=null;
-  const release=()=>{if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;previewFile=null;};
   document.addEventListener('input',event=>{
     const form=event.target.closest('[data-brand-form]');if(!form)return;
     const preview=form.querySelector('[data-brand-preview]');if(!preview)return;
@@ -82,12 +68,5 @@
     preview.style.background=color;
     preview.style.color=1.05/(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]+.05)>=4.5?'#fff':'#111';
     form.querySelector('[data-brand-preview-title]').textContent=(form.elements.company_name.value.trim()?form.elements.company_name.value.trim()+' · ':'')+form.dataset.appName;
-    const file=form.elements.logo.files[0];
-    if(file!==previewFile){release();if(file&&['image/png','image/jpeg','image/webp'].includes(file.type)){previewFile=file;previewUrl=URL.createObjectURL(file);}}
-    // A new upload replaces the saved logo, even when removal was also selected.
-    const src=previewUrl||(!form.elements.remove_logo?.checked?form.querySelector('[data-brand-saved-logo] img')?.getAttribute('src'):null);
-    const logo=form.querySelector('[data-brand-preview-logo]');logo.hidden=!src;
-    if(src)logo.setAttribute('src',src);else logo.removeAttribute('src');
   });
-  window.addEventListener('pagehide',release);
 })();
