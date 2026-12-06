@@ -15,6 +15,15 @@ function ensure_schema(): void {
     $done = true;
     $pdo = db();
 
+    if (!table_exists($pdo, 'portal_connection')) {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS portal_connection (
+            id TINYINT UNSIGNED PRIMARY KEY,
+            config_json TEXT NOT NULL,
+            branding_json TEXT NOT NULL,
+            checked_at INT UNSIGNED NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin");
+    }
+
     $pdo->exec("CREATE TABLE IF NOT EXISTS login_attempts (
         bucket CHAR(64) CHARACTER SET ascii PRIMARY KEY,
         attempts SMALLINT UNSIGNED NOT NULL,

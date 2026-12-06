@@ -64,7 +64,6 @@ foreach ($items as $item) {
     $itemsByCircuitPhase[$cid][$phase][] = $item;
 }
 $currentProjectTags = project_tags($projectId);
-$companyLogo = setting_get('company_logo');
 $pageTitle = $project['name'] . ' · Öffentliche Ansicht'; $activePage = '';
 require __DIR__ . '/inc/header.php';
 ?>
@@ -129,7 +128,7 @@ require __DIR__ . '/inc/header.php';
   <section id="printArea" class="print-area">
     <div class="print-header">
       <div class="print-title-wrap">
-        <?php if ($companyLogo): ?><img class="print-logo" src="<?= e(app_url($companyLogo)) ?>" alt="Firmenlogo"><?php endif; ?>
+        <?php if ($companyLogoUrl): ?><img class="print-logo" src="<?= e($companyLogoUrl) ?>" alt="Firmenlogo" referrerpolicy="no-referrer"><?php endif; ?>
         <div>
           <h1>Stromplan Übersicht</h1>
           <p><?= e($project['name']) ?> · <?= e($project['client'] ?: 'Kein Kunde') ?></p>

@@ -6,5 +6,5 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 logout_user();
-header('Location: login');
+header('Location: login?local=1', true, 303);
 exit;

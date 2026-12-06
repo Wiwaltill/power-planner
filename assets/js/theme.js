@@ -2,7 +2,8 @@
   const key = 'stromplaner-theme';
   const media = matchMedia('(prefers-color-scheme: dark)');
   const icons = {system: 'bi-circle-half', light: 'bi-sun', dark: 'bi-moon-stars'};
-  let mode = 'system';
+  const preferred = document.documentElement.dataset.themeDefault;
+  let mode = Object.hasOwn(icons, preferred) ? preferred : 'system';
 
   try {
     const saved = localStorage.getItem(key);

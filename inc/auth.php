@@ -35,7 +35,7 @@ function require_admin(): array {
 }
 function login_user(int $userId): void {
     session_regenerate_id(true);
-    unset($_SESSION['csrf_token']);
+    unset($_SESSION['csrf_token'], $_SESSION['portal_login_pending']);
     $_SESSION['user_id'] = $userId;
 }
 function logout_user(): void {

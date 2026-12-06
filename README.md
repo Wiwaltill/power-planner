@@ -47,6 +47,16 @@ location = /backups { deny all; }
 location ^~ /backups/ { deny all; }
 ```
 
+## Optionale Anmeldung über das Produktionsportal
+
+1. Im Stromplaner unter **System → Single Sign-on** die HTTPS-Rücksprungadresse kopieren. Im Produktionsportal unter **System → Dienste koppeln** einen Dienst mit dieser Adresse und der gewünschten Startadresse anlegen.
+2. Im Produktionsportal unter **Team → Freigegebene Konten** die gewünschten Konten freigeben. Die Portal-Konto-IDs stehen ebenfalls unter **Team**.
+3. Im Stromplaner Portal-Adresse, Dienst-ID und Kopplungsschlüssel eintragen. Die Portal-Konto-IDs bestehenden lokalen Konten zuordnen und die Anmeldung aktivieren. Lokale Rollen bleiben für die Berechtigungen maßgeblich.
+
+Bei aktivem SSO öffnet `/login` das Portal. Das Passwortformular ist weiterhin unter `/login?local=1` erreichbar. Firmenname, Logo, Farben und Darstellungsstandard können optional vom Portal übernommen werden. Eine im Browser gewählte Darstellung hat Vorrang.
+
+Für die Kopplung braucht der Stromplaner HTTPS, PHP ab 8.2 mit cURL und ausgehenden HTTPS-Zugriff auf den öffentlichen DNS-Namen des Portals. Bei Nginx muss `/portal-login` auf `portal-login.php` verweisen. Die Kopplung enthält Zugangsdaten und ist vom Anwendungsbackup ausgenommen.
+
 ## Ziel
 
 Power Planner soll die Planung von Stromverteilungen übersichtlich, nachvollziehbar und effizient gestalten – von kleinen Veranstaltungen bis hin zu komplexen Projekten.

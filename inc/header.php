@@ -2,12 +2,14 @@
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/branding.php';
+require_once __DIR__ . '/portal-sso.php';
 $pageTitle = $pageTitle ?? APP_NAME;
 $activePage = $activePage ?? '';
 $user = current_user();
 $brand = corporate_design();
-$companyLogo = $brand['logo_path'];
-$primaryRgb = implode(',', array_map('hexdec', str_split(substr($brand['primary_color'], 1), 2)));
+$portalBrand = portal_sso_branding(portal_sso_config());
+$headerBrand = $portalBrand + $brand;
+$primaryRgb = implode(',', array_map('hexdec', str_split(substr($headerBrand['primary_color'], 1), 2)));
 $mainLinks = ['projects' => ['folder2-open', 'Projekte'], 'devices' => ['lightning-charge', 'Geräte'], 'trash' => ['trash3', 'Papierkorb']];
 if (($user['role'] ?? '') === 'admin') $mainLinks['users'] = ['person-gear', 'Nutzer'];
 function nav_active(string $page, string $active): string { return $page === $active ? ' active' : ''; }
@@ -30,9 +32,10 @@ function app_asset_url(string $path = ''): string {
     }
     return $url;
 }
+$companyLogoUrl = $portalBrand['logo_url'] ?? ($brand['logo_path'] ? app_asset_url($brand['logo_path']) : '');
 ?>
 <!doctype html>
-<html lang="de">
+<html lang="de" data-theme-default="<?= e($portalBrand['theme'] ?? 'system') ?>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -45,11 +48,11 @@ function app_asset_url(string $path = ''): string {
   <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
   <style>
     :root {
-      --brand-primary: <?= e($brand['primary_color']) ?>;
+      --brand-primary: <?= e($headerBrand['primary_color']) ?>;
       --brand-primary-rgb: <?= e($primaryRgb) ?>;
-      --brand-primary-ink: <?= brand_ink($brand['primary_color']) ?>;
-      --brand-header: <?= e($brand['header_color']) ?>;
-      --brand-header-ink: <?= brand_ink($brand['header_color']) ?>;
+      --brand-primary-ink: <?= brand_ink($headerBrand['primary_color']) ?>;
+      --brand-header: <?= e($headerBrand['header_color']) ?>;
+      --brand-header-ink: <?= brand_ink($headerBrand['header_color']) ?>;
     }
   </style>
 </head>
@@ -57,8 +60,8 @@ function app_asset_url(string $path = ''): string {
 <nav class="navbar navbar-expand-xl sticky-top shadow-sm app-navbar" aria-label="Hauptnavigation">
   <div class="container">
     <a class="navbar-brand" href="<?= e(app_url($user ? 'projects' : 'login')) ?>">
-      <?php if ($companyLogo): ?><img class="header-logo" src="<?= e(app_asset_url($companyLogo)) ?>" alt=""><?php endif; ?>
-      <span class="corporate-name"><?= e(corporate_title($brand)) ?></span>
+      <?php if ($companyLogoUrl): ?><img class="header-logo" src="<?= e($companyLogoUrl) ?>" alt="" referrerpolicy="no-referrer"><?php endif; ?>
+      <span class="corporate-name"><?= e(corporate_title($headerBrand)) ?></span>
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#app-navigation" aria-controls="app-navigation" aria-expanded="false" aria-label="Navigation öffnen"><i class="bi bi-list" aria-hidden="true"></i></button>
     <div class="collapse navbar-collapse" id="app-navigation">

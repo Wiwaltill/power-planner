@@ -2,12 +2,29 @@
 require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
 require_once __DIR__ . '/inc/branding.php';
+require_once __DIR__ . '/inc/portal-sso.php';
+require_once __DIR__ . '/inc/portal-sso-settings.php';
 $user = require_login();
 if (($user['role'] ?? '') !== 'admin') { header('Location: profile'); exit; }
 ensure_schema();
 $message = $_SESSION['flash_message'] ?? '';
 $error = $_SESSION['flash_error'] ?? '';
 unset($_SESSION['flash_message'], $_SESSION['flash_error']);
+$ssoConfig = portal_sso_config();
+$ssoLocalUsers = db()->query('SELECT id, name, email FROM users WHERE active = 1 ORDER BY name, email')->fetchAll();
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_portal_sso') {
+    try {
+        save_portal_sso_settings($ssoConfig, $_POST);
+        $_SESSION['flash_message'] = 'SSO-Einstellungen gespeichert.';
+        header('Location: settings#sso', true, 303);
+        exit;
+    } catch (DomainException $exception) {
+        $error = $exception->getMessage();
+    } catch (Throwable $exception) {
+        error_log('Stromplaner: SSO-Einstellungen konnten nicht gespeichert werden.');
+        $error = 'Die SSO-Einstellungen konnten nicht gespeichert werden.';
+    }
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_corporate_design') {
     try {
         save_corporate_design($_POST, $_FILES['logo'] ?? []);
@@ -35,6 +52,9 @@ require __DIR__ . '/inc/header.php';
   <div class="row g-4">
     <div class="col-12">
       <?php require __DIR__ . '/inc/branding-form.php'; ?>
+    </div>
+    <div class="col-12">
+      <?php require __DIR__ . '/inc/portal-sso-form.php'; ?>
     </div>
     <div class="col-lg-6">
       <div class="card p-4">
