@@ -16,11 +16,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'portal_role') {
             $id = (int)($_POST['id'] ?? 0);
             $role = ($_POST['role'] ?? '') === 'admin' ? 'admin' : 'user';
-            if ($id === (int)$admin['id']) throw new RuntimeException('Du kannst deine eigene Rolle hier nicht ändern.');
+            $pdo = db();
+            $pdo->beginTransaction();
+            $activeAdmins = array_map('intval', $pdo->query("SELECT id FROM users WHERE role = 'admin' AND active = 1 ORDER BY id FOR UPDATE")->fetchAll(PDO::FETCH_COLUMN));
+            if (!in_array((int)$admin['id'], $activeAdmins, true)) {
+                throw new RuntimeException('Die Rolle kann nur von einem aktiven Admin geändert werden.');
+            }
+            if ($role !== 'admin' && $activeAdmins === [$id]) {
+                throw new RuntimeException('Mindestens ein aktiver Admin muss erhalten bleiben.');
+            }
             $sql = 'UPDATE users SET role = ? WHERE id = ?';
             if ($portalConfig === null) $sql .= ' AND portal_identity IS NOT NULL';
-            $stmt = db()->prepare($sql);
+            $stmt = $pdo->prepare($sql);
             $stmt->execute([$role, $id]);
+            $pdo->commit();
+            if ($id === (int)$admin['id'] && $role !== 'admin') {
+                header('Location: projects', true, 303);
+                exit;
+            }
             $success = 'Rolle wurde gespeichert.';
         }
         if ($action === 'create') {
@@ -60,6 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $success = 'Nutzer wurde gelöscht.';
         }
     } catch (Throwable $e) {
+        if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
         $error = $e->getMessage();
     }
 }
@@ -76,6 +90,7 @@ $users = $portalConfig === null
     : [];
 $roleAccounts = db()->query('SELECT id, name, email, role, portal_identity, portal_username FROM users'
     . ($portalConfig === null ? ' WHERE portal_identity IS NOT NULL' : '') . ' ORDER BY name, id')->fetchAll();
+$activeAdmins = array_map('intval', db()->query("SELECT id FROM users WHERE role = 'admin' AND active = 1")->fetchAll(PDO::FETCH_COLUMN));
 $pageTitle = 'Nutzerverwaltung'; $activePage = 'users'; require __DIR__ . '/inc/header.php';
 ?>
 <main class="container py-4 flex-grow-1">
@@ -94,21 +109,19 @@ $pageTitle = 'Nutzerverwaltung'; $activePage = 'users'; require __DIR__ . '/inc/
               <td><?= e($account['name']) ?></td>
               <td><?= e($account['portal_username'] ?? ($account['portal_identity'] === null ? $account['email'] : '–')) ?></td>
               <td>
-                <?php if ((int)$account['id'] === (int)$admin['id']): ?>
-                  <?= $account['role'] === 'admin' ? 'Admin' : 'Nutzer' ?>
-                <?php else: ?>
+                <?php $lastAdmin = $activeAdmins === [(int)$account['id']]; ?>
                   <form method="post" class="d-flex flex-wrap gap-2">
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="portal_role">
                     <input type="hidden" name="id" value="<?= (int)$account['id'] ?>">
                     <label class="visually-hidden" for="portal-role-<?= (int)$account['id'] ?>">Rolle für <?= e($account['name']) ?></label>
                     <select class="form-select form-select-sm w-auto" name="role" id="portal-role-<?= (int)$account['id'] ?>">
-                      <option value="user" <?= $account['role'] === 'user' ? 'selected' : '' ?>>Nutzer</option>
+                      <option value="user" <?= $account['role'] === 'user' ? 'selected' : '' ?><?= $lastAdmin ? ' disabled' : '' ?>>Nutzer</option>
                       <option value="admin" <?= $account['role'] === 'admin' ? 'selected' : '' ?>>Admin</option>
                     </select>
                     <button class="btn btn-sm btn-outline-primary" type="submit">Speichern</button>
                   </form>
-                <?php endif; ?>
+                  <?php if ($lastAdmin): ?><small class="text-body-secondary">Mindestens ein aktiver Admin muss erhalten bleiben.</small><?php endif; ?>
               </td>
             </tr>
           <?php endforeach; ?>
