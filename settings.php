@@ -1,34 +1,23 @@
 <?php
 require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
+require_once __DIR__ . '/inc/branding.php';
 $user = require_login();
 if (($user['role'] ?? '') !== 'admin') { header('Location: profile'); exit; }
 ensure_schema();
 $message = $_SESSION['flash_message'] ?? '';
 $error = $_SESSION['flash_error'] ?? '';
 unset($_SESSION['flash_message'], $_SESSION['flash_error']);
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $action = $_POST['action'] ?? '';
-    if ($action === 'upload_logo') {
-        try {
-            if (empty($_FILES['company_logo']['name'])) {
-                throw new RuntimeException('Bitte ein Logo auswählen.');
-            }
-            $path = upload_company_logo($_FILES['company_logo']);
-            setting_set('company_logo', $path);
-            $message = 'Firmenlogo wurde gespeichert.';
-        } catch (Throwable $e) {
-            $error = $e->getMessage();
-        }
-    }
-    if ($action === 'delete_logo') {
-        $currentLogo = setting_get('company_logo');
-        if ($currentLogo) @unlink(__DIR__ . '/' . $currentLogo);
-        setting_set('company_logo', '');
-        $message = 'Firmenlogo wurde entfernt.';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_corporate_design') {
+    try {
+        save_corporate_design($_POST, $_FILES['logo'] ?? []);
+        $_SESSION['flash_message'] = 'Design gespeichert.';
+        header('Location: settings#settings-brand', true, 303);
+        exit;
+    } catch (InvalidArgumentException | RuntimeException $exception) {
+        $error = $exception instanceof PDOException ? 'Das Design konnte nicht gespeichert werden.' : $exception->getMessage();
     }
 }
-$currentLogo = setting_get('company_logo');
 $pageTitle = 'Einstellungen';
 $activePage = 'settings';
 $pageScript = 'assets/js/settings.js';
@@ -45,28 +34,7 @@ require __DIR__ . '/inc/header.php';
   <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
   <div class="row g-4">
     <div class="col-12">
-      <div class="card p-4">
-        <h2 class="h4">Firmenlogo</h2>
-        <p class="small text-muted mb-3">Dieses Logo wird zentral gespeichert und im PDF-Export angezeigt.</p>
-        <?php if ($currentLogo): ?>
-          <div class="mb-3">
-            <img src="<?= e(app_url($currentLogo)) ?>" alt="Firmenlogo" style="max-height:32px;max-width:260px" class="border rounded p-2 bg-white">
-          </div>
-        <?php else: ?>
-          <p class="text-muted">Noch kein Firmenlogo hinterlegt.</p>
-        <?php endif; ?>
-        <form method="post" enctype="multipart/form-data" class="row g-3 align-items-end"><?= csrf_field() ?>
-          <input type="hidden" name="action" value="upload_logo">
-          <div class="col-lg-8"><label class="form-label">Logo hochladen</label><input type="file" name="company_logo" class="form-control" accept="image/png,image/jpeg,image/gif,image/webp" required></div>
-          <div class="col-lg-4"><button class="btn btn-primary w-100">Logo speichern</button></div>
-        </form>
-        <?php if ($currentLogo): ?>
-          <form method="post" class="mt-3"><?= csrf_field() ?>
-            <input type="hidden" name="action" value="delete_logo">
-            <button class="btn btn-outline-danger btn-sm" type="submit">Logo entfernen</button>
-          </form>
-        <?php endif; ?>
-      </div>
+      <?php require __DIR__ . '/inc/branding-form.php'; ?>
     </div>
     <div class="col-lg-6">
       <div class="card p-4">
@@ -188,4 +156,5 @@ require __DIR__ . '/inc/header.php';
   </div>
 </div>
 
+<script src="<?= e(app_asset_url('assets/js/branding.js')) ?>" defer></script>
 <?php require __DIR__ . '/inc/footer.php'; ?>

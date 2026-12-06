@@ -75,24 +75,21 @@ function upload_company_logo(array $file): string {
     if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
         throw new RuntimeException('Logo konnte nicht hochgeladen werden.');
     }
-    if (($file['size'] ?? 0) > 2 * 1024 * 1024) {
-        throw new RuntimeException('Das Logo darf maximal 2 MB groß sein.');
+    if (($file['size'] ?? 0) > 5 * 1024 * 1024) {
+        throw new RuntimeException('Das Logo darf maximal 5 MB groß sein.');
     }
     $info = @getimagesize($file['tmp_name']);
-    if (!$info || empty($info['mime'])) {
-        throw new RuntimeException('Bitte eine Bilddatei hochladen.');
+    if (!$info || empty($info['mime']) || $info[0] * $info[1] > 40000000) {
+        throw new RuntimeException('Bitte ein Bild mit maximal 40 Megapixeln hochladen.');
     }
-    $allowed = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/gif' => 'gif', 'image/webp' => 'webp'];
+    $allowed = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'];
     if (!isset($allowed[$info['mime']])) {
-        throw new RuntimeException('Erlaubt sind PNG, JPG, GIF und WebP.');
+        throw new RuntimeException('Erlaubt sind PNG, JPG und WebP.');
     }
     $uploadDir = __DIR__ . '/../uploads';
     if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
-    $filename = 'company-logo.' . $allowed[$info['mime']];
+    $filename = 'company-logo-' . bin2hex(random_bytes(16)) . '.' . $allowed[$info['mime']];
     $target = $uploadDir . '/' . $filename;
-    foreach (glob($uploadDir . '/company-logo.*') ?: [] as $old) {
-        if ($old !== $target) @unlink($old);
-    }
     if (!move_uploaded_file($file['tmp_name'], $target)) {
         throw new RuntimeException('Logo konnte nicht gespeichert werden.');
     }

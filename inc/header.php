@@ -1,10 +1,15 @@
 <?php
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/branding.php';
 $pageTitle = $pageTitle ?? APP_NAME;
 $activePage = $activePage ?? '';
 $user = current_user();
-$companyLogo = setting_get('company_logo');
+$brand = corporate_design();
+$companyLogo = $brand['logo_path'];
+$primaryRgb = implode(',', array_map('hexdec', str_split(substr($brand['primary_color'], 1), 2)));
+$mainLinks = ['projects' => ['folder2-open', 'Projekte'], 'devices' => ['lightning-charge', 'Geräte'], 'trash' => ['trash3', 'Papierkorb']];
+$adminLinks = ['users' => ['person-gear', 'Nutzer'], 'settings' => ['gear', 'Einstellungen']];
 function nav_active(string $page, string $active): string { return $page === $active ? ' active' : ''; }
 $basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
 if ($basePath === '') { $basePath = ''; }
@@ -32,34 +37,60 @@ function app_asset_url(string $path = ''): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= e($pageTitle) ?></title>
+  <script src="<?= e(app_asset_url('assets/js/theme.js')) ?>"></script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="<?= e(app_asset_url('assets/css/style.css')) ?>" rel="stylesheet">
   <script>window.APP_BASE_PATH = <?= json_encode($basePath, JSON_UNESCAPED_SLASHES) ?>;</script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-<meta name="csrf-token" content="<?= e(csrf_token()) ?>">
+  <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
+  <style>
+    :root {
+      --brand-primary: <?= e($brand['primary_color']) ?>;
+      --brand-primary-rgb: <?= e($primaryRgb) ?>;
+      --brand-primary-ink: <?= brand_ink($brand['primary_color']) ?>;
+      --brand-header: <?= e($brand['header_color']) ?>;
+      --brand-header-ink: <?= brand_ink($brand['header_color']) ?>;
+    }
+  </style>
 </head>
 <body class="d-flex flex-column min-vh-100">
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+<nav class="navbar navbar-expand-xl sticky-top shadow-sm app-navbar" aria-label="Hauptnavigation">
   <div class="container">
-    <a class="navbar-brand d-flex align-items-center gap-2" href="<?= e(app_url('projects')) ?>"><?php if ($companyLogo): ?><img class="header-logo" src="<?= e(app_url($companyLogo)) ?>" alt="Firmenlogo"><?php endif; ?><span>⚡ <?= e(APP_NAME) ?></span></a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
-    <div class="collapse navbar-collapse" id="nav">
-      <ul class="navbar-nav ms-auto">
-        <?php if ($user): ?>
-          <li class="nav-item"><a class="nav-link<?= nav_active('projects', $activePage) ?>" href="<?= e(app_url('projects')) ?>"><i class="bi bi-folder2-open me-1"></i>Projekte</a></li>
-          <li class="nav-item"><a class="nav-link<?= nav_active('devices', $activePage) ?>" href="<?= e(app_url('devices')) ?>"><i class="bi bi-lightning-charge me-1"></i>Geräte</a></li>
-          <li class="nav-item"><a class="nav-link<?= nav_active('trash', $activePage) ?>" href="<?= e(app_url('trash')) ?>"><i class="bi bi-trash3 me-1"></i>Papierkorb</a></li>
-          <?php if (($user['role'] ?? '') === 'admin'): ?>
-            <li class="nav-item"><a class="nav-link<?= nav_active('settings', $activePage) ?>" href="<?= e(app_url('settings')) ?>"><i class="bi bi-gear me-1"></i>Einstellungen</a></li>
-            <li class="nav-item"><a class="nav-link<?= nav_active('users', $activePage) ?>" href="<?= e(app_url('users')) ?>"><i class="bi bi-people me-1"></i>Nutzer</a></li>
-          <?php endif; ?>
-          <li class="nav-item"><a class="nav-link<?= nav_active('profile', $activePage) ?>" href="<?= e(app_url('profile')) ?>"><i class="bi bi-person-circle me-1"></i>Profil</a></li>
-          <li class="nav-item"><span class="nav-link disabled"><?= e($user['name']) ?></span></li>
-          <li class="nav-item"><form method="post" action="<?= e(app_url('logout')) ?>"><?= csrf_field() ?><button type="submit" class="nav-link"><i class="bi bi-box-arrow-right me-1"></i>Logout</button></form></li>
-        <?php else: ?>
-          <li class="nav-item"><a class="nav-link<?= nav_active('login', $activePage) ?>" href="<?= e(app_url('login')) ?>"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a></li>
+    <a class="navbar-brand" href="<?= e(app_url($user ? 'projects' : 'login')) ?>">
+      <?php if ($companyLogo): ?><img class="header-logo" src="<?= e(app_asset_url($companyLogo)) ?>" alt=""><?php endif; ?>
+      <span class="corporate-name"><?= e(corporate_title($brand)) ?></span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#app-navigation" aria-controls="app-navigation" aria-expanded="false" aria-label="Navigation öffnen"><i class="bi bi-list" aria-hidden="true"></i></button>
+    <div class="collapse navbar-collapse" id="app-navigation">
+      <?php if ($user): ?>
+        <div class="navbar-nav ms-xl-3">
+          <?php foreach ($mainLinks as $navPage => [$navIcon, $navLabel]): ?>
+            <a class="nav-link<?= nav_active($navPage, $activePage) ?>" href="<?= e(app_url($navPage)) ?>"<?= $navPage === $activePage ? ' aria-current="page"' : '' ?>><i class="bi bi-<?= e($navIcon) ?>" aria-hidden="true"></i><span><?= e($navLabel) ?></span></a>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+      <div class="navbar-nav ms-auto align-items-xl-center">
+        <?php if (($user['role'] ?? '') === 'admin'): ?>
+          <?php foreach ($adminLinks as $navPage => [$navIcon, $navLabel]): ?>
+            <a class="nav-link<?= nav_active($navPage, $activePage) ?>" href="<?= e(app_url($navPage)) ?>"<?= $navPage === $activePage ? ' aria-current="page"' : '' ?>><i class="bi bi-<?= e($navIcon) ?>" aria-hidden="true"></i><span><?= e($navLabel) ?></span></a>
+          <?php endforeach; ?>
         <?php endif; ?>
-      </ul>
+        <div class="nav-item dropdown">
+          <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Darstellung wählen" title="Darstellung wählen"><i class="bi bi-circle-half" data-theme-current-icon aria-hidden="true"></i></button>
+          <div class="dropdown-menu dropdown-menu-end">
+            <?php foreach (['system' => ['circle-half', 'System'], 'light' => ['sun', 'Hell'], 'dark' => ['moon-stars', 'Dunkel']] as $mode => [$navIcon, $navLabel]): ?>
+              <button type="button" class="dropdown-item" data-theme="<?= e($mode) ?>"><i class="bi bi-<?= e($navIcon) ?>" aria-hidden="true"></i> <?= e($navLabel) ?></button>
+            <?php endforeach; ?>
+          </div>
+        </div>
+        <?php if ($user): ?>
+          <?php preg_match('/^\X/u', trim($user['name']), $initial); ?>
+          <a class="nav-link<?= nav_active('profile', $activePage) ?>" href="<?= e(app_url('profile')) ?>" title="<?= e($user['name']) ?>"<?= $activePage === 'profile' ? ' aria-current="page"' : '' ?>><span class="nav-profile-initial" aria-hidden="true" style="--avatar-hue:<?= (((int)$user['id'] * 137) + 29) % 360 ?>"><?= e(strtoupper($initial[0] ?? '?')) ?></span><span>Profil</span></a>
+          <form method="post" class="d-flex" action="<?= e(app_url('logout')) ?>"><?= csrf_field() ?><button type="submit" class="nav-link" aria-label="Abmelden" title="Abmelden"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button></form>
+        <?php else: ?>
+          <a class="nav-link<?= nav_active('login', $activePage) ?>" href="<?= e(app_url('login')) ?>"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Login</span></a>
+        <?php endif; ?>
+      </div>
     </div>
   </div>
 </nav>
