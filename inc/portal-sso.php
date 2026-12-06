@@ -151,9 +151,14 @@ function portal_sso_confirm(array $config): array
     return $brand;
 }
 
+function portal_sso_uses_branding(?array $config): bool
+{
+    return portal_sso_enabled($config) && !empty($config['use_branding']);
+}
+
 function portal_sso_branding(?array $config): array
 {
-    if (!portal_sso_enabled($config) || empty($config['use_branding'])) return [];
+    if (!portal_sso_uses_branding($config)) return [];
     $brand = $config['branding'] ?? [];
     $now = time();
     if ($config['checked_at'] > $now - 300) return $brand;

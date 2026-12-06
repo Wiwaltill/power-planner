@@ -38,14 +38,29 @@
       const input=picker.querySelector('[data-color-hex]');input.value=button.dataset.colorSwatch||'#0D6EFD';input.dispatchEvent(new Event('input',{bubbles:true}));
     });
   });
+  document.querySelectorAll('[data-brand-form]').forEach(form => {
+    const logoSwitch = form.elements.portal_own_logo;
+    const colors = form.elements.portal_colors;
+    if (!logoSwitch || !colors) return;
+
+    const logoFields = form.querySelector('[data-brand-logo-fields]');
+    const colorFields = form.querySelector('[data-brand-color-fields]');
+    function updateFields() {
+      logoFields.hidden = logoFields.disabled = !logoSwitch.checked;
+      colorFields.hidden = colorFields.disabled = colors.value !== 'local';
+    }
+    logoSwitch.addEventListener('change', updateFields);
+    colors.addEventListener('change', updateFields);
+    updateFields();
+  });
   let previewFile=null, previewUrl=null;
   const release=()=>{if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;previewFile=null;};
   document.addEventListener('input',event=>{
     const form=event.target.closest('[data-brand-form]');if(!form)return;
+    const preview=form.querySelector('[data-brand-preview]');if(!preview)return;
     const color=form.elements.header_color.value;
     if(!/^#[a-f0-9]{6}$/i.test(color))return;
     const rgb=color.slice(1).match(/../g).map(x=>{const v=parseInt(x,16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});
-    const preview=form.querySelector('[data-brand-preview]');
     preview.style.background=color;
     preview.style.color=1.05/(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]+.05)>=4.5?'#fff':'#111';
     form.querySelector('[data-brand-preview-title]').textContent=(form.elements.company_name.value.trim()?form.elements.company_name.value.trim()+' · ':'')+form.dataset.appName;

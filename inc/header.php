@@ -11,7 +11,14 @@ $headerPortal = portal_sso_config();
 $portalBrand = portal_sso_branding($headerPortal);
 $showPortalServices = $user && portal_sso_enabled($headerPortal);
 $portalLinks = $showPortalServices ? portal_sso_service_links($headerPortal) : [];
+$portalDesignMode = portal_sso_uses_branding($headerPortal);
+$brandOverrides = $portalDesignMode ? portal_brand_overrides() : null;
 $headerBrand = $portalBrand + $brand;
+if ($brandOverrides && $brandOverrides['colors'] !== 'portal') {
+    foreach (['primary_color', 'header_color'] as $colorKey) {
+        $headerBrand[$colorKey] = $brandOverrides['colors'] === 'local' ? $brand[$colorKey] : '#0d6efd';
+    }
+}
 $primaryRgb = implode(',', array_map('hexdec', str_split(substr($headerBrand['primary_color'], 1), 2)));
 $mainLinks = ['projects' => ['folder2-open', 'Projekte'], 'devices' => ['lightning-charge', 'Geräte'], 'trash' => ['trash3', 'Papierkorb']];
 if (($user['role'] ?? '') === 'admin') $mainLinks['users'] = ['person-gear', 'Nutzer'];
@@ -35,7 +42,9 @@ function app_asset_url(string $path = ''): string {
     }
     return $url;
 }
-$companyLogoUrl = $portalBrand['logo_url'] ?? ($brand['logo_path'] ? app_asset_url($brand['logo_path']) : '');
+$companyLogoUrl = !$brandOverrides || $brandOverrides['own_logo']
+    ? ($brand['logo_path'] ? app_asset_url($brand['logo_path']) : '')
+    : ($portalBrand['logo_url'] ?? '');
 ?>
 <!doctype html>
 <html lang="de" data-theme-default="<?= e($portalBrand['theme'] ?? 'system') ?>">

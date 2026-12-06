@@ -25,20 +25,47 @@ function corporate_title(array $brand): string {
     return ($brand['company_name'] !== '' ? $brand['company_name'] . ' · ' : '') . APP_NAME;
 }
 
-function save_corporate_design(array $input, array $upload): void {
-    $name = trim((string)($input['company_name'] ?? ''));
-    if (!preg_match('/\A[^\x00-\x1f\x7f]{0,120}\z/u', $name)) {
-        throw new InvalidArgumentException('Bitte einen Firmennamen mit maximal 120 Zeichen eingeben.');
-    }
-    $values = ['brand_company_name' => $name];
-    foreach (['primary_color', 'header_color'] as $key) {
-        $color = strtolower((string)($input[$key] ?? ''));
-        if (!brand_color($color)) throw new InvalidArgumentException('Bitte gültige Hex-Farbcodes eingeben.');
-        $values['brand_' . $key] = $color;
+function portal_brand_overrides(): array {
+    $colors = setting_get('brand_portal_colors', 'portal');
+    return [
+        'own_logo' => setting_get('brand_portal_own_logo') === '1',
+        'colors' => in_array($colors, ['portal', 'off', 'local'], true) ? $colors : 'portal',
+    ];
+}
+
+function save_corporate_design(array $input, array $upload, bool $portalMode): void {
+    $values = [];
+    if ($portalMode) {
+        $colors = $input['portal_colors'] ?? null;
+        if (!in_array($colors, ['portal', 'off', 'local'], true)) {
+            throw new InvalidArgumentException('Bitte eine Option für die Farben auswählen.');
+        }
+        $ownLogo = isset($input['portal_own_logo']);
+        $values['brand_portal_colors'] = $colors;
+        $values['brand_portal_own_logo'] = $ownLogo ? '1' : '0';
+    } else {
+        $colors = 'local';
+        $ownLogo = true;
+        $name = trim((string)($input['company_name'] ?? ''));
+        if (!preg_match('/\A[^\x00-\x1f\x7f]{0,120}\z/u', $name)) {
+            throw new InvalidArgumentException('Bitte einen Firmennamen mit maximal 120 Zeichen eingeben.');
+        }
+        $values['brand_company_name'] = $name;
     }
 
-    $newLogo = ($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE ? '' : upload_company_logo($upload);
-    if ($newLogo !== '' || isset($input['remove_logo'])) $values['company_logo'] = $newLogo;
+    if ($colors === 'local') {
+        foreach (['primary_color', 'header_color'] as $key) {
+            $color = strtolower((string)($input[$key] ?? ''));
+            if (!brand_color($color)) throw new InvalidArgumentException('Bitte gültige Hex-Farbcodes eingeben.');
+            $values['brand_' . $key] = $color;
+        }
+    }
+
+    $newLogo = '';
+    if ($ownLogo) {
+        if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) $newLogo = upload_company_logo($upload);
+        if ($newLogo !== '' || isset($input['remove_logo'])) $values['company_logo'] = $newLogo;
+    }
 
     $pdo = db();
     try {

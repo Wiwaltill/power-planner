@@ -1,13 +1,29 @@
 <div class="card shadow-sm" id="settings-brand">
   <div class="card-body">
     <h2 class="h5">Corporate Design</h2>
-    <p class="small text-body-secondary">Firmenname, Logo und Farben für den Stromplaner. Das Logo erscheint auch im PDF-Druck.</p>
+    <?php if (!$portalDesignMode): ?>
+      <p class="small text-body-secondary">Firmenname, Logo und Farben für den Stromplaner. Das Logo erscheint auch im PDF-Druck.</p>
+    <?php endif; ?>
     <form method="post" enctype="multipart/form-data" data-brand-form data-app-name="<?= e(APP_NAME) ?>">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="save_corporate_design">
+      <?php if ($portalDesignMode): ?>
+        <label class="form-check form-switch mb-3">
+          <input class="form-check-input" type="checkbox" name="portal_own_logo" role="switch" <?= $brandOverrides['own_logo'] ? 'checked' : '' ?>> Eigenes Logo
+        </label>
+        <label class="form-label d-block mb-3">Farben
+          <select class="form-select" name="portal_colors">
+            <?php foreach (['portal' => 'An · Portalfarben verwenden', 'off' => 'Aus · Standardfarben verwenden', 'local' => 'Eigene Farben'] as $mode => $label): ?>
+              <option value="<?= e($mode) ?>" <?= $brandOverrides['colors'] === $mode ? 'selected' : '' ?>><?= e($label) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+      <?php else: ?>
       <label class="form-label d-block mb-3">Firmenname
         <input class="form-control" name="company_name" maxlength="120" value="<?= e($brand['company_name']) ?>" placeholder="Musterfirma">
       </label>
+      <?php endif; ?>
+      <fieldset data-brand-logo-fields>
       <label class="form-label d-block">Firmenlogo
         <input class="form-control" type="file" name="logo" accept="image/png,image/jpeg,image/webp">
         <small class="text-body-secondary">PNG, JPG oder WebP · maximal 5 MB · transparentes PNG empfohlen</small>
@@ -18,6 +34,8 @@
           <label class="form-check mt-2"><input class="form-check-input" type="checkbox" name="remove_logo" value="1"> Logo entfernen</label>
         <?php endif; ?>
       </div>
+      </fieldset>
+      <fieldset data-brand-color-fields>
       <div class="row g-3 mt-1 mb-3">
         <?php foreach (['primary_color' => 'Hauptfarbe (Buttons und Akzente)', 'header_color' => 'Headerfarbe'] as $brandKey => $brandLabel): ?>
           <div class="col-md-6" data-brand-color>
@@ -52,6 +70,8 @@
         <?php endforeach; ?>
       </div>
       <p class="small text-body-secondary">Schrift auf Buttons und Header wird automatisch hell oder dunkel gewählt.</p>
+      </fieldset>
+      <?php if (!$portalDesignMode): ?>
       <div class="rounded p-3 mb-3" data-brand-preview style="background:<?= e($brand['header_color']) ?>;color:<?= brand_ink($brand['header_color']) ?>">
         <div class="d-flex align-items-center gap-2">
           <img class="brand-preview-logo" data-brand-preview-logo alt="" <?php if ($brand['logo_path']): ?>src="<?= e(app_asset_url($brand['logo_path'])) ?>"<?php else: ?>hidden<?php endif; ?>>
@@ -59,6 +79,7 @@
         </div>
         <span class="d-block small">Header-Vorschau</span>
       </div>
+      <?php endif; ?>
       <button class="btn btn-primary" type="submit">Design speichern</button>
     </form>
   </div>

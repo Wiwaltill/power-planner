@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_corporate_design') {
     try {
-        save_corporate_design($_POST, $_FILES['logo'] ?? []);
+        save_corporate_design($_POST, $_FILES['logo'] ?? [], portal_sso_uses_branding($ssoConfig));
         $_SESSION['flash_message'] = 'Design gespeichert.';
         header('Location: settings#settings-brand', true, 303);
         exit;
