@@ -26,7 +26,7 @@ function portal_sso_request(array $config, string $action, array $data = []): ar
     }
 
     $body = '';
-    $limit = 64 * 1024;
+    $limit = $action === 'accounts' ? 1024 * 1024 : 64 * 1024;
     $resolve = array_map(static fn(string $ip): string => str_contains($ip, ':') ? '[' . $ip . ']' : $ip, $ips);
     $curl = curl_init($url . '?api=v1/' . $action);
     if ($curl === false || !curl_setopt_array($curl, [

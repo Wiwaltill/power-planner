@@ -9,7 +9,7 @@ function current_user(): ?array {
     if (empty($_SESSION['user_id'])) return null;
     static $user = null;
     if ($user === null) {
-        $stmt = db()->prepare('SELECT id, name, email, role FROM users WHERE id = ? AND active = 1');
+        $stmt = db()->prepare('SELECT id, name, email, role, portal_identity FROM users WHERE id = ? AND active = 1');
         $stmt->execute([$_SESSION['user_id']]);
         $user = $stmt->fetch() ?: null;
         if (!$user) unset($_SESSION['user_id']);

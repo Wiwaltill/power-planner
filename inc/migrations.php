@@ -15,6 +15,14 @@ function ensure_schema(): void {
     $done = true;
     $pdo = db();
 
+    if (!column_exists($pdo, 'users', 'portal_identity')) {
+        try {
+            $pdo->exec('ALTER TABLE users ADD COLUMN portal_identity CHAR(64) CHARACTER SET ascii NULL UNIQUE');
+        } catch (PDOException $exception) {
+            if ((int)($exception->errorInfo[1] ?? 0) !== 1060) throw $exception;
+        }
+    }
+
     if (!table_exists($pdo, 'portal_connection')) {
         $pdo->exec("CREATE TABLE IF NOT EXISTS portal_connection (
             id TINYINT UNSIGNED PRIMARY KEY,

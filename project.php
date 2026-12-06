@@ -157,10 +157,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $shareUsers = [];
 $availableShareUsers = [];
 if ($canManage) {
-    $stmt = db()->prepare('SELECT ps.id AS share_id, ps.permission, u.id, u.name, u.email FROM project_shares ps JOIN users u ON u.id = ps.user_id WHERE ps.project_id = ? ORDER BY u.name, u.email');
+    $stmt = db()->prepare("SELECT ps.id AS share_id, ps.permission, u.id, u.name, IF(u.portal_identity IS NULL, u.email, 'Produktionsportal') AS email FROM project_shares ps JOIN users u ON u.id = ps.user_id WHERE ps.project_id = ? ORDER BY u.name, u.email");
     $stmt->execute([$projectId]);
     $shareUsers = $stmt->fetchAll();
-    $stmt = db()->prepare('SELECT u.id, u.name, u.email FROM users u WHERE u.id <> ? AND u.id <> ? AND u.active = 1 AND NOT EXISTS (SELECT 1 FROM project_shares ps WHERE ps.project_id = ? AND ps.user_id = u.id) ORDER BY u.name, u.email');
+    $stmt = db()->prepare("SELECT u.id, u.name, IF(u.portal_identity IS NULL, u.email, 'Produktionsportal') AS email FROM users u WHERE u.id <> ? AND u.id <> ? AND u.active = 1 AND NOT EXISTS (SELECT 1 FROM project_shares ps WHERE ps.project_id = ? AND ps.user_id = u.id) ORDER BY u.name, u.email");
     $stmt->execute([(int)$user['id'], (int)$project['user_id'], $projectId]);
     $availableShareUsers = $stmt->fetchAll();
 }

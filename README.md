@@ -50,8 +50,8 @@ location ^~ /backups/ { deny all; }
 ## Optionale Anmeldung über das Produktionsportal
 
 1. Im Stromplaner unter **System → Single Sign-on** die HTTPS-Rücksprungadresse kopieren. Im Produktionsportal unter **System → Dienste koppeln** einen Dienst mit dieser Adresse und der gewünschten Startadresse anlegen.
-2. Im Produktionsportal unter **Team → Freigegebene Konten** die gewünschten Konten freigeben. Die Portal-Konto-IDs stehen ebenfalls unter **Team**.
-3. Im Stromplaner Portal-Adresse, Dienst-ID und Kopplungsschlüssel eintragen. Die Portal-Konto-IDs bestehenden lokalen Konten zuordnen und die Anmeldung aktivieren. Lokale Rollen bleiben für die Berechtigungen maßgeblich.
+2. Im Produktionsportal unter **Team → Freigegebene Konten** die gewünschten Konten freigeben.
+3. Im Stromplaner Portal-Adresse, Dienst-ID und Kopplungsschlüssel eintragen. Die Anmeldung aktivieren. Freigegebene Konten werden beim Öffnen der Nutzerverwaltung und beim ersten Portal-Login automatisch mit der Rolle **Nutzer** angelegt. Unter **Nutzer** kannst du ihre Rolle ändern. Bereits manuell zugeordnete lokale Konten behalten ihre bisherige Zuordnung.
 
 Bei aktivem SSO öffnet `/login` das Portal. Das Passwortformular ist weiterhin unter `/login?local=1` erreichbar. Firmenname, Logo, Farben und Darstellungsstandard können optional vom Portal übernommen werden. Eine im Browser gewählte Darstellung hat Vorrang.
 

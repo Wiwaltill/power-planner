@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim((string)($_POST['email'] ?? ''));
     $password = (string)($_POST['password'] ?? '');
     $pdo = db();
-    $stmt = $pdo->prepare('SELECT id, password_hash FROM users WHERE email = ? AND active = 1');
+    $stmt = $pdo->prepare('SELECT id, password_hash FROM users WHERE email = ? AND active = 1 AND portal_identity IS NULL');
     $stmt->execute([$email]);
     $user = $stmt->fetch();
     $bucket = $user ? 'user:' . $user['id'] : 'email:' . strtolower($email);

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/portal-sso.php';
+require_once __DIR__ . '/inc/portal-users.php';
 
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
@@ -52,18 +53,7 @@ try {
     }
 
     $identity = portal_sso_request($config, 'exchange', ['code' => $code, 'verifier' => $pending['verifier']]);
-    $subject = $identity['sub'] ?? null;
-    if (($identity['iss'] ?? null) !== $config['portal_url'] || !is_string($subject)) {
-        throw new DomainException('Die Portalidentität konnte nicht bestätigt werden.');
-    }
-    $account = $config['accounts'][$subject] ?? [];
-    $id = $account['id'] ?? null;
-    $stmt = db()->prepare('SELECT id FROM users WHERE id = ? AND email = ? AND active = 1');
-    $stmt->execute([$id, $account['email'] ?? null]);
-    if (!$stmt->fetchColumn()) {
-        throw new DomainException('Für dieses Portal-Konto ist kein aktives Stromplaner-Konto zugeordnet.');
-    }
-    login_user((int)$id);
+    login_user(portal_local_user($config, $identity));
     header('Location: projects', true, 303);
     exit;
 } catch (DomainException $exception) {

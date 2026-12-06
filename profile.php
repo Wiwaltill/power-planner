@@ -4,7 +4,8 @@ require_once __DIR__ . '/inc/helpers.php';
 $user = require_login();
 $error = '';
 $success = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+$portalManaged = $user['portal_identity'] !== null;
+if (!$portalManaged && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     try {
         if ($action === 'update_email') {
@@ -54,11 +55,14 @@ require __DIR__ . '/inc/header.php';
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
       <h1 class="h3 mb-1">Mein Profil</h1>
-      <div class="small-muted">E-Mail-Adresse und Passwort für deinen Zugang ändern.</div>
+      <div class="small-muted"><?= $portalManaged ? 'Dieses Konto wird im Produktionsportal verwaltet.' : 'E-Mail-Adresse und Passwort für deinen Zugang ändern.' ?></div>
     </div>
   </div>
   <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
   <?php if ($success): ?><div class="alert alert-success"><?= e($success) ?></div><?php endif; ?>
+  <?php if ($portalManaged): ?>
+    <div class="card p-4"><?= e($user['name']) ?></div>
+  <?php else: ?>
   <div class="row g-4">
     <div class="col-lg-6">
       <div class="card p-4 h-100">
@@ -103,5 +107,6 @@ require __DIR__ . '/inc/header.php';
       </div>
     </div>
   </div>
+  <?php endif; ?>
 </main>
 <?php require __DIR__ . '/inc/footer.php'; ?>

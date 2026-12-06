@@ -14,31 +14,13 @@ function save_portal_sso_settings(?array $current, array $input): void
         throw new DomainException('Bitte Dienst-ID und Kopplungsschlüssel aus dem Portal eintragen.');
     }
 
-    $localUsers = db()->query('SELECT id, email FROM users WHERE active = 1')->fetchAll();
-    $accounts = [];
-    foreach ($localUsers as $localUser) {
-        $id = (int)$localUser['id'];
-        $subject = trim((string)($input['portal_subject'][$id] ?? ''));
-        if ($subject === '') continue;
-        if (!preg_match('/\A[a-z0-9._:-]{1,128}\z/i', $subject) || isset($accounts[$subject])) {
-            throw new DomainException('Jede Portal-Konto-ID darf genau einem aktiven lokalen Konto zugeordnet werden.');
-        }
-        $accounts[$subject] = ['id' => $id, 'email' => $localUser['email']];
-    }
-    if ($current && !$samePortal && $accounts) {
-        throw new DomainException('Bitte bei einem Wechsel der Portalverbindung zuerst die bisherigen Konto-IDs leeren und anschließend neu zuordnen.');
-    }
-    if ($enabled && !$accounts) {
-        throw new DomainException('Bitte vor dem Aktivieren mindestens ein Konto zuordnen.');
-    }
-
     $config = [
         'portal_url' => $portal,
         'client_id' => $client,
         'key' => $key,
         'enabled' => $enabled,
         'use_branding' => isset($input['portal_branding']),
-        'accounts' => $accounts,
+        'accounts' => $samePortal ? ($current['accounts'] ?? []) : [],
     ];
 
     $branding = $current['branding'] ?? [];

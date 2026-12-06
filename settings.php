@@ -11,7 +11,6 @@ $message = $_SESSION['flash_message'] ?? '';
 $error = $_SESSION['flash_error'] ?? '';
 unset($_SESSION['flash_message'], $_SESSION['flash_error']);
 $ssoConfig = portal_sso_config();
-$ssoLocalUsers = db()->query('SELECT id, name, email FROM users WHERE active = 1 ORDER BY name, email')->fetchAll();
 $portalCheckFailed = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'test_portal_sso' && $ssoConfig) {
     try {
