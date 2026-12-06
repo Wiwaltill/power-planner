@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/portal-sso.php';
 start_app_session();
 verify_csrf_request(defined('APP_JSON_API'));
 require_once __DIR__ . '/db.php';
@@ -19,6 +20,9 @@ function current_user(): ?array {
 function require_login(): array {
     $user = current_user();
     if (!$user) {
+        if (portal_sso_enabled() && !defined('APP_JSON_API') && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
+            $_SESSION['portal_sso_return'] = $_SERVER['REQUEST_URI'] ?? null;
+        }
         header('Location: login');
         exit;
     }
@@ -35,7 +39,7 @@ function require_admin(): array {
 }
 function login_user(int $userId): void {
     session_regenerate_id(true);
-    unset($_SESSION['csrf_token']);
+    unset($_SESSION['csrf_token'], $_SESSION['portal_sso_return'], $_SESSION['portal_pending']['stromplaner']);
     $_SESSION['user_id'] = $userId;
 }
 function logout_user(): void {

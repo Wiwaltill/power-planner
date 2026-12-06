@@ -3,7 +3,8 @@ require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
 require_once __DIR__ . '/inc/login-rate-limit.php';
 if (current_user()) { header('Location: projects'); exit; }
-$error = '';
+$error = $_SESSION['portal_sso_error'] ?? '';
+unset($_SESSION['portal_sso_error']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim((string)($_POST['email'] ?? ''));
     $password = (string)($_POST['password'] ?? '');
@@ -37,6 +38,9 @@ $pageTitle = 'Login'; $activePage = 'login'; require __DIR__ . '/inc/header.php'
   <div class="col-12"><label class="form-label">Passwort</label><input class="form-control" type="password" name="password" required></div>
   <div class="col-12"><button class="btn btn-primary w-100">Einloggen</button></div>
 </form>
+<?php if (portal_sso_enabled()): ?>
+  <a class="btn btn-outline-primary w-100 mt-3" href="<?= e(app_url('sso')) ?>">Mit dem Produktionsportal anmelden</a>
+<?php endif; ?>
 <p class="small-muted mt-3 mb-0">Zugänge werden durch einen Administrator angelegt.</p>
 </div></div></div></main>
 <?php require __DIR__ . '/inc/footer.php'; ?>

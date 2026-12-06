@@ -47,6 +47,21 @@ location = /backups { deny all; }
 location ^~ /backups/ { deny all; }
 ```
 
+## Optionale Anmeldung über das Produktionsportal
+
+Standardmäßig melden sich Benutzer mit E-Mail-Adresse und Stromplaner-Passwort an. Mit einer eingerichteten Verbindung zum [Produktionsportal](https://github.com/Wiwaltill/sso) erscheint zusätzlich der Button **Mit dem Produktionsportal anmelden**.
+
+1. Im Portal als technische Rücksprungadresse des Stromplaners die öffentliche HTTPS-Adresse mit `/sso` hinterlegen, zum Beispiel `https://stromplaner.example.org/sso`. Bei einem Unterordner muss dieser in der Adresse enthalten sein.
+2. `config/portal-sso.example.php` in eine private Datei außerhalb des Webroots kopieren. In `portal_path` den absoluten Pfad zum Portalverzeichnis oberhalb von `public/` eintragen. Beide Anwendungen müssen auf demselben Webspace laufen. PHP braucht Zugriff auf den privaten Portalcode und Schreibzugriff auf die Portal-SQLite.
+3. In der privaten Datei unter `accounts` die Portal-Benutzer-IDs den IDs vorhandener Stromplaner-Konten zuordnen. Beispielsweise verknüpft `7 => 42` Portal-Konto 7 mit Stromplaner-Konto 42. Das Portal-Konto braucht die Stromplaner-Freigabe. Die Rolle ergibt sich aus dem aktiven Stromplaner-Konto.
+4. Den Pfad zur privaten Datei in der bestehenden `config/config.php` eintragen.
+
+```php
+define('PORTAL_SSO_CONFIG', '/privater/pfad/stromplaner-sso.php');
+```
+
+Der Stromplaner verwendet die bestehende Apache-Rewrite-Regel für den Einstieg über `/sso`. Bei Nginx muss die Route auf `sso.php` zeigen. Der lokale Login bleibt auch bei aktiviertem Portal-Login verfügbar. Beide Anwendungen verwalten ihre Sitzungen und Abmeldungen separat.
+
 ## Ziel
 
 Power Planner soll die Planung von Stromverteilungen übersichtlich, nachvollziehbar und effizient gestalten – von kleinen Veranstaltungen bis hin zu komplexen Projekten.
