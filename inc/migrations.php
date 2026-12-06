@@ -15,6 +15,15 @@ function ensure_schema(): void {
     $done = true;
     $pdo = db();
 
+    if (!table_exists($pdo, 'user_avatars')) {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS user_avatars (
+            user_id INT UNSIGNED PRIMARY KEY,
+            mime VARCHAR(32) NOT NULL,
+            image_data MEDIUMTEXT NOT NULL,
+            CONSTRAINT fk_user_avatars_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
+
     if (!column_exists($pdo, 'users', 'portal_identity')) {
         try {
             $pdo->exec('ALTER TABLE users ADD COLUMN portal_identity CHAR(64) CHARACTER SET ascii NULL UNIQUE');

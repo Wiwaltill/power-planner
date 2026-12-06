@@ -26,7 +26,7 @@ function portal_sso_request(array $config, string $action, array $data = []): ar
     }
 
     $body = '';
-    $limit = $action === 'accounts' ? 1024 * 1024 : 64 * 1024;
+    $limit = match ($action) { 'avatar' => 7 * 1024 * 1024, 'accounts' => 1024 * 1024, default => 64 * 1024 };
     $resolve = array_map(static fn(string $ip): string => str_contains($ip, ':') ? '[' . $ip . ']' : $ip, $ips);
     $curl = curl_init($url . '?api=v1/' . $action);
     if ($curl === false || !curl_setopt_array($curl, [
@@ -175,13 +175,18 @@ function portal_sso_branding(?array $config): array
     return $brand;
 }
 
-function portal_sso_service_links(array $config): array
+function portal_sso_authenticated_session(?array $config): ?array
 {
     $session = $_SESSION['portal_service_menu'] ?? null;
+    return $session && portal_sso_enabled($config) && $session['expires'] > time()
+        && $session['connection'] === portal_sso_fingerprint($config) ? $session : null;
+}
+
+function portal_sso_service_links(array $config): array
+{
+    $session = portal_sso_authenticated_session($config);
+    if (!$session) return [];
     $now = time();
-    if (!$session || $session['expires'] <= $now || $session['connection'] !== portal_sso_fingerprint($config)) {
-        return [];
-    }
     if (($session['refresh_after'] ?? 0) > $now) return $session['links'];
 
     $links = [];

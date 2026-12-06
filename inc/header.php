@@ -3,6 +3,7 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/branding.php';
 require_once __DIR__ . '/portal-sso.php';
+require_once __DIR__ . '/profile-avatar.php';
 $pageTitle = $pageTitle ?? APP_NAME;
 $activePage = $activePage ?? '';
 $user = current_user();
@@ -46,6 +47,7 @@ $stromplanerLogoUrl = app_asset_url('assets/stromplaner.svg');
 $portalLogoUrl = $portalBrand['logo_url'] ?? '';
 $companyLogoUrl = !$brandOverrides || $brandOverrides['logo_source'] === 'stromplaner'
     ? $stromplanerLogoUrl : $portalLogoUrl;
+$currentAvatarUrl = $user ? profile_avatar_url($user, $headerPortal) : '';
 ?>
 <!doctype html>
 <html lang="de" data-theme-default="<?= e($portalBrand['theme'] ?? 'system') ?>">
@@ -116,8 +118,7 @@ $companyLogoUrl = !$brandOverrides || $brandOverrides['logo_source'] === 'stromp
           </div>
         </div>
         <?php if ($user): ?>
-          <?php preg_match('/^\X/u', trim($user['name']), $initial); ?>
-          <a class="nav-link<?= nav_active('profile', $activePage) ?>" href="<?= e(app_url('profile')) ?>" title="<?= e($user['name']) ?>"<?= $activePage === 'profile' ? ' aria-current="page"' : '' ?>><span class="nav-profile-initial" aria-hidden="true" style="--avatar-hue:<?= (((int)$user['id'] * 137) + 29) % 360 ?>"><?= e(strtoupper($initial[0] ?? '?')) ?></span><span>Profil</span></a>
+          <a class="nav-link<?= nav_active('profile', $activePage) ?>" href="<?= e(app_url('profile')) ?>" title="<?= e($user['name']) ?>"<?= $activePage === 'profile' ? ' aria-current="page"' : '' ?>><?php render_profile_avatar($user, $currentAvatarUrl); ?><span>Profil</span></a>
           <form method="post" class="d-flex" action="<?= e(app_url('logout')) ?>"><?= csrf_field() ?><button type="submit" class="nav-link" aria-label="Abmelden" title="Abmelden"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button></form>
         <?php else: ?>
           <a class="nav-link<?= nav_active('login', $activePage) ?>" href="<?= e(app_url('login')) ?>"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Login</span></a>

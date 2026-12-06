@@ -2,6 +2,7 @@
 require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
 require_once __DIR__ . '/inc/portal-sso.php';
+require_once __DIR__ . '/inc/profile-avatar.php';
 $user = require_login();
 $error = '';
 $success = '';
@@ -9,6 +10,15 @@ $portalManaged = $user['portal_identity'] !== null || portal_sso_config() !== nu
 if (!$portalManaged && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     try {
+        if ($action === 'save_avatar') {
+            profile_avatar_save((int)$user['id'], $_FILES['avatar'] ?? []);
+            $success = 'Profilbild gespeichert.';
+        }
+        if ($action === 'remove_avatar') {
+            $stmt = db()->prepare('DELETE FROM user_avatars WHERE user_id = ?');
+            $stmt->execute([$user['id']]);
+            $success = 'Profilbild entfernt.';
+        }
         if ($action === 'update_email') {
             $email = trim($_POST['email'] ?? '');
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -56,14 +66,38 @@ require __DIR__ . '/inc/header.php';
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
       <h1 class="h3 mb-1">Mein Profil</h1>
-      <div class="small-muted"><?= $portalManaged ? 'Die Profilverwaltung ist bei gekoppeltem SSO schreibgeschützt.' : 'E-Mail-Adresse und Passwort für deinen Zugang ändern.' ?></div>
+      <div class="small-muted"><?= $portalManaged ? 'Die Profilverwaltung ist bei gekoppeltem SSO schreibgeschützt.' : 'Profilbild, E-Mail-Adresse und Passwort für deinen Zugang ändern.' ?></div>
     </div>
   </div>
   <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
   <?php if ($success): ?><div class="alert alert-success"><?= e($success) ?></div><?php endif; ?>
-  <?php if ($portalManaged): ?>
-    <div class="card p-4"><?= e($user['name']) ?></div>
-  <?php else: ?>
+  <section class="card p-4 mb-4">
+    <h2 class="h5">Profilbild</h2>
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <?php render_profile_avatar($user, $currentAvatarUrl, true); ?>
+      <strong><?= e($user['name']) ?></strong>
+    </div>
+    <?php if ($portalManaged): ?>
+      <p class="small text-body-secondary mb-0">Bei einer SSO-Anmeldung wird das Profilbild aus dem Produktionsportal verwendet.</p>
+    <?php else: ?>
+      <form method="post" enctype="multipart/form-data" class="d-flex flex-wrap align-items-end gap-2">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="save_avatar">
+        <label class="form-label mb-0">Profilbild auswählen
+          <input type="file" class="form-control" name="avatar" accept="image/png,image/jpeg,image/webp" required>
+        </label>
+        <button type="submit" class="btn btn-primary">Bild speichern</button>
+      </form>
+      <p class="form-text mb-0">PNG, JPG oder WebP bis 2 MB</p>
+      <?php if ($currentAvatarUrl): ?>
+        <form method="post" class="mt-3">
+          <?= csrf_field() ?>
+          <button type="submit" class="btn btn-sm btn-outline-danger" name="action" value="remove_avatar">Profilbild entfernen</button>
+        </form>
+      <?php endif; ?>
+    <?php endif; ?>
+  </section>
+  <?php if (!$portalManaged): ?>
   <div class="row g-4">
     <div class="col-lg-6">
       <div class="card p-4 h-100">

@@ -8,6 +8,7 @@ $pdo = db();
 
 $backupTables = [
     'users',
+    'user_avatars',
     'device_brands',
     'device_categories',
     'device_connectors',

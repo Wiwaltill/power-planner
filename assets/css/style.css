@@ -155,6 +155,9 @@ body > main.container.system-page { max-width: 960px; }
 .app-navbar .navbar-toggler { color: var(--brand-header-ink); padding: .3rem .6rem; }
 .app-navbar .header-logo { height: 36px; max-width: 120px; }
 .nav-profile-initial {
+  position: relative;
+  overflow: hidden;
+  flex: none;
   display: inline-grid;
   place-items: center;
   width: 1.65rem;
@@ -165,6 +168,14 @@ body > main.container.system-page { max-width: 960px; }
   font-size: .8rem;
   font-weight: 700;
 }
+.nav-profile-initial img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.profile-avatar-large { width: 4rem; height: 4rem; font-size: 1.5rem; }
 @media (min-width: 1200px) { .app-navbar .navbar-brand { max-width: 30%; } }
 .btn-primary, .btn-outline-primary {
   --bs-btn-border-color: var(--brand-primary);
