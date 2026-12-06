@@ -5,7 +5,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     exit;
 }
-$destination = portal_sso_enabled() ? 'login?local=1' : 'login';
 logout_user();
-header('Location: ' . $destination, true, 303);
+header('Location: login');
 exit;

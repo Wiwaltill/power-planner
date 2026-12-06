@@ -1,4 +1,6 @@
 RewriteEngine On
+# Retired SSO endpoints may still exist after an in-place update.
+RewriteRule ^(?:sso|portal-logo)(?:\.php)?/?$ - [R=404,L,NC]
 # Block direct requests for update archives from older installations.
 RewriteRule ^backups(?:/|$) - [F,NC]
 RewriteCond %{THE_REQUEST} \s/+(.+?)\.php[\s?] [NC]
