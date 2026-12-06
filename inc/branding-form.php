@@ -14,6 +14,10 @@
             <option value="stromplaner" <?= $brandOverrides['logo_source'] === 'stromplaner' ? 'selected' : '' ?>>Stromplaner-Logo</option>
           </select>
         </label>
+        <div class="mb-3" data-logo-preview-panel data-portal-logo="<?= e($portalLogoUrl) ?>" data-stromplaner-logo="<?= e($stromplanerLogoUrl) ?>">
+          <img class="brand-setting-logo" data-logo-source-preview alt="Vorschau des ausgewählten Logos" referrerpolicy="no-referrer" <?php if ($companyLogoUrl): ?>src="<?= e($companyLogoUrl) ?>"<?php else: ?>hidden<?php endif; ?>>
+          <small class="form-text" data-logo-source-empty <?= $companyLogoUrl ? 'hidden' : '' ?>>Für diese Auswahl ist kein Logo hinterlegt.</small>
+        </div>
         <label class="form-label d-block mb-3">Farben
           <select class="form-select" name="portal_colors">
             <?php foreach (['portal' => 'An · Portalfarben verwenden', 'off' => 'Aus · Standardfarben verwenden', 'local' => 'Eigene Farben'] as $mode => $label): ?>
@@ -25,19 +29,19 @@
       <label class="form-label d-block mb-3">Firmenname
         <input class="form-control" name="company_name" maxlength="120" value="<?= e($brand['company_name']) ?>" placeholder="Musterfirma">
       </label>
-      <fieldset>
-      <label class="form-label d-block">Firmenlogo
+      <?php endif; ?>
+      <fieldset data-brand-logo-fields class="mb-3">
+      <label class="form-label d-block"><?= $portalDesignMode ? 'Stromplaner-Logo hochladen' : 'Firmenlogo' ?>
         <input class="form-control" type="file" name="logo" accept="image/png,image/jpeg,image/webp">
         <small class="text-body-secondary">PNG, JPG oder WebP · maximal 5 MB · transparentes PNG empfohlen</small>
       </label>
       <div data-brand-saved-logo>
-        <?php if ($brand['logo_path']): ?>
-          <img src="<?= e(app_asset_url($brand['logo_path'])) ?>" alt="Firmenlogo" class="brand-setting-logo">
+        <?php if ($stromplanerLogoUrl): ?>
+          <?php if (!$portalDesignMode): ?><img src="<?= e($stromplanerLogoUrl) ?>" alt="Firmenlogo" class="brand-setting-logo"><?php endif; ?>
           <label class="form-check mt-2"><input class="form-check-input" type="checkbox" name="remove_logo" value="1"> Logo entfernen</label>
         <?php endif; ?>
       </div>
       </fieldset>
-      <?php endif; ?>
       <fieldset data-brand-color-fields>
       <div class="row g-3 mt-1 mb-3">
         <?php foreach (['primary_color' => 'Hauptfarbe (Buttons und Akzente)', 'header_color' => 'Headerfarbe'] as $brandKey => $brandLabel): ?>

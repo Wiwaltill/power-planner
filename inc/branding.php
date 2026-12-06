@@ -48,6 +48,7 @@ function save_corporate_design(array $input, array $upload, bool $portalMode): v
         $values['brand_portal_own_logo'] = $logoSource === 'stromplaner' ? '1' : '0';
     } else {
         $colors = 'local';
+        $logoSource = 'stromplaner';
         $name = trim((string)($input['company_name'] ?? ''));
         if (!preg_match('/\A[^\x00-\x1f\x7f]{0,120}\z/u', $name)) {
             throw new InvalidArgumentException('Bitte einen Firmennamen mit maximal 120 Zeichen eingeben.');
@@ -64,7 +65,7 @@ function save_corporate_design(array $input, array $upload, bool $portalMode): v
     }
 
     $newLogo = '';
-    if (!$portalMode) {
+    if ($logoSource === 'stromplaner') {
         if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) $newLogo = upload_company_logo($upload);
         if ($newLogo !== '' || isset($input['remove_logo'])) $values['company_logo'] = $newLogo;
     }

@@ -40,13 +40,35 @@
   });
   document.querySelectorAll('[data-brand-form]').forEach(form => {
     const colors = form.elements.portal_colors;
-    if (!colors) return;
+    const source = form.elements.portal_logo_source;
+    if (!colors || !source) return;
 
     const colorFields = form.querySelector('[data-brand-color-fields]');
+    const logoFields = form.querySelector('[data-brand-logo-fields]');
+    const panel = form.querySelector('[data-logo-preview-panel]');
+    const preview = panel.querySelector('[data-logo-source-preview]');
+    const empty = panel.querySelector('[data-logo-source-empty]');
+    let objectUrl = null;
     function updateFields() {
+      const useStromplanerLogo = source.value === 'stromplaner';
       colorFields.hidden = colorFields.disabled = colors.value !== 'local';
+      logoFields.hidden = logoFields.disabled = !useStromplanerLogo;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = null;
+      const file = form.elements.logo.files[0];
+      if (useStromplanerLogo && file && ['image/png','image/jpeg','image/webp'].includes(file.type)) {
+        objectUrl = URL.createObjectURL(file);
+      }
+      const url = useStromplanerLogo
+        ? objectUrl || (!form.elements.remove_logo?.checked ? panel.dataset.stromplanerLogo : '')
+        : panel.dataset.portalLogo;
+      preview.hidden = !url;
+      empty.hidden = Boolean(url);
+      if (url) preview.src = url;
+      else preview.removeAttribute('src');
     }
-    colors.addEventListener('change', updateFields);
+    form.addEventListener('change', updateFields);
+    window.addEventListener('pagehide', () => { if (objectUrl) URL.revokeObjectURL(objectUrl); });
     updateFields();
   });
   let previewFile=null, previewUrl=null;

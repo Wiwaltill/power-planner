@@ -35,8 +35,8 @@ function renderSettings(type, rows, el) {
   if (!el) return;
   el.innerHTML = rows.length ? rows.map(row => {
     const color = tagColors.includes(row.color) ? row.color : 'secondary';
-    const colorSelect = type === 'tags' ? `<div class="d-flex align-items-center gap-2 tag-color-editor">${tagColorBadge(color, 'tag-color-preview')}<select class="form-select form-select-sm" data-color-edit>${tagColorOptions(color)}</select></div>` : '';
-    return `<div class="list-group-item d-flex flex-column flex-lg-row gap-2 align-items-lg-center"><input class="form-control form-control-sm" value="${escSettings(row.name)}" data-id="${row.id}" data-type="${type}">${colorSelect}<div class="d-flex gap-2 ms-lg-auto"><button class="btn btn-sm btn-outline-secondary" onclick="saveSetting('${type}', ${row.id}, this)">Speichern</button><button class="btn btn-sm btn-outline-danger" onclick="deleteSetting('${type}', ${row.id})">Löschen</button></div></div>`;
+    const colorSelect = type === 'tags' ? `<div class="d-flex align-items-center gap-2 tag-color-editor">${tagColorBadge(color, 'tag-color-preview')}<select class="form-select form-select-sm" aria-label="Tag-Farbe" data-color-edit>${tagColorOptions(color)}</select></div>` : '';
+    return `<div class="list-group-item ${type === 'tags' ? 'tag-controls align-items-center' : 'd-flex flex-column flex-lg-row gap-2 align-items-lg-center'}"><input class="form-control form-control-sm ${type === 'tags' ? 'tag-name' : ''}" aria-label="Name" value="${escSettings(row.name)}" data-id="${row.id}" data-type="${type}">${colorSelect}<div class="d-flex gap-2 ms-lg-auto"><button class="btn btn-sm btn-outline-secondary" onclick="saveSetting('${type}', ${row.id}, this)">Speichern</button><button class="btn btn-sm btn-outline-danger" onclick="deleteSetting('${type}', ${row.id})">Löschen</button></div></div>`;
   }).join('') : '<div class="text-muted small">Noch keine Einträge.</div>';
 }
 async function saveSetting(type, id, btn) {

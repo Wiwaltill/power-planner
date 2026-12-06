@@ -42,9 +42,11 @@ function app_asset_url(string $path = ''): string {
     }
     return $url;
 }
+$stromplanerLogoUrl = $brand['logo_path'] && is_file(dirname(__DIR__) . '/' . $brand['logo_path'])
+    ? app_asset_url($brand['logo_path']) : '';
+$portalLogoUrl = $portalBrand['logo_url'] ?? '';
 $companyLogoUrl = !$brandOverrides || $brandOverrides['logo_source'] === 'stromplaner'
-    ? ($brand['logo_path'] ? app_asset_url($brand['logo_path']) : '')
-    : ($portalBrand['logo_url'] ?? '');
+    ? $stromplanerLogoUrl : $portalLogoUrl;
 ?>
 <!doctype html>
 <html lang="de" data-theme-default="<?= e($portalBrand['theme'] ?? 'system') ?>">
