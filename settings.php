@@ -18,15 +18,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
         $error = $exception instanceof PDOException ? 'Das Design konnte nicht gespeichert werden.' : $exception->getMessage();
     }
 }
-$pageTitle = 'Einstellungen';
+$pageTitle = 'System';
 $activePage = 'settings';
 $pageScript = 'assets/js/settings.js';
 require __DIR__ . '/inc/header.php';
 ?>
-<main class="container py-4 flex-grow-1">
+<main class="container system-page py-4 flex-grow-1">
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-      <h1 class="h3 mb-1">Einstellungen</h1>
+      <h1 class="h3 mb-1">System</h1>
       <div class="small-muted">Marken, Kategorien, Anschlüsse, Projekt-Tags und Firmenlogo verwalten.</div>
     </div>
   </div>

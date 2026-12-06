@@ -9,7 +9,7 @@ $brand = corporate_design();
 $companyLogo = $brand['logo_path'];
 $primaryRgb = implode(',', array_map('hexdec', str_split(substr($brand['primary_color'], 1), 2)));
 $mainLinks = ['projects' => ['folder2-open', 'Projekte'], 'devices' => ['lightning-charge', 'Geräte'], 'trash' => ['trash3', 'Papierkorb']];
-$adminLinks = ['users' => ['person-gear', 'Nutzer'], 'settings' => ['gear', 'Einstellungen']];
+if (($user['role'] ?? '') === 'admin') $mainLinks['users'] = ['person-gear', 'Nutzer'];
 function nav_active(string $page, string $active): string { return $page === $active ? ' active' : ''; }
 $basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
 if ($basePath === '') { $basePath = ''; }
@@ -71,9 +71,7 @@ function app_asset_url(string $path = ''): string {
       <?php endif; ?>
       <div class="navbar-nav ms-auto align-items-xl-center">
         <?php if (($user['role'] ?? '') === 'admin'): ?>
-          <?php foreach ($adminLinks as $navPage => [$navIcon, $navLabel]): ?>
-            <a class="nav-link<?= nav_active($navPage, $activePage) ?>" href="<?= e(app_url($navPage)) ?>"<?= $navPage === $activePage ? ' aria-current="page"' : '' ?>><i class="bi bi-<?= e($navIcon) ?>" aria-hidden="true"></i><span><?= e($navLabel) ?></span></a>
-          <?php endforeach; ?>
+          <a class="nav-link<?= nav_active('settings', $activePage) ?>" href="<?= e(app_url('settings')) ?>"<?= $activePage === 'settings' ? ' aria-current="page"' : '' ?>><i class="bi bi-gear" aria-hidden="true"></i><span>System</span></a>
         <?php endif; ?>
         <div class="nav-item dropdown">
           <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Darstellung wählen" title="Darstellung wählen"><i class="bi bi-circle-half" data-theme-current-icon aria-hidden="true"></i></button>

@@ -123,6 +123,7 @@ body { background: var(--app-bg); }
 }
 [data-bs-theme="dark"] { --app-bg: #1b1e22; }
 body > main.container, .app-navbar > .container { max-width: 1440px; }
+body > main.container.system-page { max-width: 960px; }
 .app-navbar {
   background: var(--brand-header);
   --bs-navbar-color: var(--brand-header-ink);
