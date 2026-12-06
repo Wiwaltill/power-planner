@@ -39,17 +39,13 @@
     });
   });
   document.querySelectorAll('[data-brand-form]').forEach(form => {
-    const logoSwitch = form.elements.portal_own_logo;
     const colors = form.elements.portal_colors;
-    if (!logoSwitch || !colors) return;
+    if (!colors) return;
 
-    const logoFields = form.querySelector('[data-brand-logo-fields]');
     const colorFields = form.querySelector('[data-brand-color-fields]');
     function updateFields() {
-      logoFields.hidden = logoFields.disabled = !logoSwitch.checked;
       colorFields.hidden = colorFields.disabled = colors.value !== 'local';
     }
-    logoSwitch.addEventListener('change', updateFields);
     colors.addEventListener('change', updateFields);
     updateFields();
   });

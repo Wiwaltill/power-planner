@@ -28,7 +28,7 @@ function corporate_title(array $brand): string {
 function portal_brand_overrides(): array {
     $colors = setting_get('brand_portal_colors', 'portal');
     return [
-        'own_logo' => setting_get('brand_portal_own_logo') === '1',
+        'logo_source' => setting_get('brand_portal_own_logo') === '1' ? 'stromplaner' : 'portal',
         'colors' => in_array($colors, ['portal', 'off', 'local'], true) ? $colors : 'portal',
     ];
 }
@@ -40,12 +40,14 @@ function save_corporate_design(array $input, array $upload, bool $portalMode): v
         if (!in_array($colors, ['portal', 'off', 'local'], true)) {
             throw new InvalidArgumentException('Bitte eine Option für die Farben auswählen.');
         }
-        $ownLogo = isset($input['portal_own_logo']);
+        $logoSource = $input['portal_logo_source'] ?? null;
+        if (!in_array($logoSource, ['portal', 'stromplaner'], true)) {
+            throw new InvalidArgumentException('Bitte eine Logoquelle auswählen.');
+        }
         $values['brand_portal_colors'] = $colors;
-        $values['brand_portal_own_logo'] = $ownLogo ? '1' : '0';
+        $values['brand_portal_own_logo'] = $logoSource === 'stromplaner' ? '1' : '0';
     } else {
         $colors = 'local';
-        $ownLogo = true;
         $name = trim((string)($input['company_name'] ?? ''));
         if (!preg_match('/\A[^\x00-\x1f\x7f]{0,120}\z/u', $name)) {
             throw new InvalidArgumentException('Bitte einen Firmennamen mit maximal 120 Zeichen eingeben.');
@@ -62,7 +64,7 @@ function save_corporate_design(array $input, array $upload, bool $portalMode): v
     }
 
     $newLogo = '';
-    if ($ownLogo) {
+    if (!$portalMode) {
         if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) $newLogo = upload_company_logo($upload);
         if ($newLogo !== '' || isset($input['remove_logo'])) $values['company_logo'] = $newLogo;
     }

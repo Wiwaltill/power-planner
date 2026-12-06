@@ -8,8 +8,11 @@
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="save_corporate_design">
       <?php if ($portalDesignMode): ?>
-        <label class="form-check form-switch mb-3">
-          <input class="form-check-input" type="checkbox" name="portal_own_logo" role="switch" <?= $brandOverrides['own_logo'] ? 'checked' : '' ?>> Eigenes Logo
+        <label class="form-label d-block mb-3">Logo
+          <select class="form-select" name="portal_logo_source">
+            <option value="portal" <?= $brandOverrides['logo_source'] === 'portal' ? 'selected' : '' ?>>Portal-Logo</option>
+            <option value="stromplaner" <?= $brandOverrides['logo_source'] === 'stromplaner' ? 'selected' : '' ?>>Stromplaner-Logo</option>
+          </select>
         </label>
         <label class="form-label d-block mb-3">Farben
           <select class="form-select" name="portal_colors">
@@ -22,8 +25,7 @@
       <label class="form-label d-block mb-3">Firmenname
         <input class="form-control" name="company_name" maxlength="120" value="<?= e($brand['company_name']) ?>" placeholder="Musterfirma">
       </label>
-      <?php endif; ?>
-      <fieldset data-brand-logo-fields>
+      <fieldset>
       <label class="form-label d-block">Firmenlogo
         <input class="form-control" type="file" name="logo" accept="image/png,image/jpeg,image/webp">
         <small class="text-body-secondary">PNG, JPG oder WebP · maximal 5 MB · transparentes PNG empfohlen</small>
@@ -35,6 +37,7 @@
         <?php endif; ?>
       </div>
       </fieldset>
+      <?php endif; ?>
       <fieldset data-brand-color-fields>
       <div class="row g-3 mt-1 mb-3">
         <?php foreach (['primary_color' => 'Hauptfarbe (Buttons und Akzente)', 'header_color' => 'Headerfarbe'] as $brandKey => $brandLabel): ?>
