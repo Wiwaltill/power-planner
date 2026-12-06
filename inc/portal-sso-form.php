@@ -6,7 +6,28 @@ $portalField = static function (string $name, string $fallback) use ($failedPort
 ?>
 <section class="card shadow-sm" id="sso">
   <div class="card-body">
-    <h2 class="h5">Single Sign-on</h2>
+    <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+      <h2 class="h5 mb-0">Single Sign-on</h2>
+      <?php if ($portalCheckFailed): ?>
+        <span class="badge text-bg-warning">Kopplung nicht bestätigt</span>
+      <?php elseif ($ssoConfig): ?>
+        <span class="badge text-bg-success">Gekoppelt</span>
+      <?php else: ?>
+        <span class="badge text-bg-secondary">Nicht gekoppelt</span>
+      <?php endif; ?>
+      <?php if ($ssoConfig): ?>
+        <span class="badge text-bg-secondary"><?= portal_sso_enabled($ssoConfig) ? 'SSO aktiv' : 'SSO inaktiv' ?></span>
+      <?php endif; ?>
+    </div>
+    <?php if ($ssoConfig): ?>
+      <form method="post" class="d-flex align-items-center gap-2 flex-wrap mb-3">
+        <?= csrf_field() ?>
+        <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="test_portal_sso">Verbindung prüfen</button>
+        <?php if ($ssoConfig['confirmed_at'] > 0): ?>
+          <span class="small text-body-secondary">Letzter erfolgreicher Kontakt · <?= e(gmdate('d.m.Y H:i', $ssoConfig['confirmed_at'])) ?> UTC</span>
+        <?php endif; ?>
+      </form>
+    <?php endif; ?>
     <p class="small text-body-secondary">Im Produktionsportal unter <strong>System → Dienste koppeln</strong> einen Dienst mit dieser Rücksprungadresse anlegen. Die gewünschten Portal-Konten unter <strong>Team → Freigegebene Konten</strong> freigeben.</p>
     <p class="small text-break"><code><?= e(portal_sso_callback_url()) ?></code></p>
     <?php if (!request_uses_https() || !portal_sso_supported()): ?>

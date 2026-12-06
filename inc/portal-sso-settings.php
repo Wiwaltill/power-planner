@@ -43,14 +43,15 @@ function save_portal_sso_settings(?array $current, array $input): void
 
     $branding = $current['branding'] ?? [];
     $checkedAt = $current['checked_at'] ?? 0;
+    $confirmedAt = $current['confirmed_at'] ?? 0;
     if ($enabled || !$samePortal || $key !== ($current['key'] ?? null)) {
         if (!request_uses_https()) throw new DomainException('Die Kopplung muss über HTTPS eingerichtet werden.');
         $branding = portal_sso_connection_branding($config, portal_sso_callback_url());
-        $checkedAt = time();
+        $checkedAt = $confirmedAt = time();
     }
 
-    $stmt = db()->prepare('INSERT INTO portal_connection (id, config_json, branding_json, checked_at)
-        VALUES (1, ?, ?, ?) ON DUPLICATE KEY UPDATE config_json = VALUES(config_json),
-            branding_json = VALUES(branding_json), checked_at = VALUES(checked_at)');
-    $stmt->execute([json_encode($config, JSON_THROW_ON_ERROR), json_encode($branding, JSON_THROW_ON_ERROR), $checkedAt]);
+    $stmt = db()->prepare('INSERT INTO portal_connection (id, config_json, branding_json, checked_at, confirmed_at)
+        VALUES (1, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE config_json = VALUES(config_json),
+            branding_json = VALUES(branding_json), checked_at = VALUES(checked_at), confirmed_at = VALUES(confirmed_at)');
+    $stmt->execute([json_encode($config, JSON_THROW_ON_ERROR), json_encode($branding, JSON_THROW_ON_ERROR), $checkedAt, $confirmedAt]);
 }

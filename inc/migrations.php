@@ -20,8 +20,17 @@ function ensure_schema(): void {
             id TINYINT UNSIGNED PRIMARY KEY,
             config_json TEXT NOT NULL,
             branding_json TEXT NOT NULL,
-            checked_at INT UNSIGNED NOT NULL
+            checked_at INT UNSIGNED NOT NULL,
+            confirmed_at INT UNSIGNED NOT NULL DEFAULT 0
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin");
+    }
+
+    if (!column_exists($pdo, 'portal_connection', 'confirmed_at')) {
+        try {
+            $pdo->exec('ALTER TABLE portal_connection ADD COLUMN confirmed_at INT UNSIGNED NOT NULL DEFAULT 0');
+        } catch (PDOException $exception) {
+            if ((int)($exception->errorInfo[1] ?? 0) !== 1060) throw $exception;
+        }
     }
 
     $pdo->exec("CREATE TABLE IF NOT EXISTS login_attempts (

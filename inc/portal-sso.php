@@ -73,12 +73,13 @@ function portal_sso_config(): ?array
     static $config = false;
     if ($config === false) {
         ensure_schema();
-        $row = db()->query('SELECT config_json, branding_json, checked_at FROM portal_connection WHERE id = 1')->fetch();
+        $row = db()->query('SELECT config_json, branding_json, checked_at, confirmed_at FROM portal_connection WHERE id = 1')->fetch();
         $config = $row ? json_decode($row['config_json'], true) : null;
         if ($config !== null) {
             $config['stored_json'] = $row['config_json'];
             $config['branding'] = json_decode($row['branding_json'], true);
             $config['checked_at'] = (int)$row['checked_at'];
+            $config['confirmed_at'] = (int)$row['confirmed_at'];
         }
     }
     return $config;
@@ -140,6 +141,16 @@ function portal_sso_connection_branding(array $config, string $callback): array
     return $result;
 }
 
+function portal_sso_confirm(array $config): array
+{
+    $brand = portal_sso_connection_branding($config, portal_sso_callback_url());
+    $now = time();
+    $save = db()->prepare('UPDATE portal_connection SET branding_json = ?, checked_at = ?, confirmed_at = ?
+        WHERE id = 1 AND config_json = ? AND checked_at <= ?');
+    $save->execute([json_encode($brand, JSON_THROW_ON_ERROR), $now, $now, $config['stored_json'], $now]);
+    return $brand;
+}
+
 function portal_sso_branding(?array $config): array
 {
     if (!portal_sso_enabled($config) || empty($config['use_branding'])) return [];
@@ -152,9 +163,7 @@ function portal_sso_branding(?array $config): array
     $claim->execute([$now, $config['stored_json'], $config['checked_at']]);
     if ($claim->rowCount() !== 1) return $brand;
     try {
-        $brand = portal_sso_connection_branding($config, portal_sso_callback_url());
-        $save = db()->prepare('UPDATE portal_connection SET branding_json = ? WHERE id = 1 AND config_json = ? AND checked_at = ?');
-        $save->execute([json_encode($brand, JSON_THROW_ON_ERROR), $config['stored_json'], $now]);
+        $brand = portal_sso_confirm($config);
     } catch (Throwable $exception) {
         error_log('Stromplaner: Portal-Design konnte nicht aktualisiert werden.');
     }

@@ -12,6 +12,19 @@ $error = $_SESSION['flash_error'] ?? '';
 unset($_SESSION['flash_message'], $_SESSION['flash_error']);
 $ssoConfig = portal_sso_config();
 $ssoLocalUsers = db()->query('SELECT id, name, email FROM users WHERE active = 1 ORDER BY name, email')->fetchAll();
+$portalCheckFailed = false;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'test_portal_sso' && $ssoConfig) {
+    try {
+        if (!request_uses_https()) throw new DomainException('Bitte die Verbindung über HTTPS prüfen.');
+        portal_sso_confirm($ssoConfig);
+        $_SESSION['flash_message'] = 'Das Produktionsportal hat die Kopplung bestätigt.';
+        header('Location: settings#sso', true, 303);
+        exit;
+    } catch (Throwable $exception) {
+        $portalCheckFailed = true;
+        $error = $exception instanceof DomainException ? $exception->getMessage() : 'Die Kopplung konnte nicht bestätigt werden.';
+    }
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_portal_sso') {
     try {
         save_portal_sso_settings($ssoConfig, $_POST);
