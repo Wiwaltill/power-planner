@@ -51,16 +51,11 @@ location ^~ /backups/ { deny all; }
 
 Standardmäßig melden sich Benutzer mit E-Mail-Adresse und Stromplaner-Passwort an. Nach der Aktivierung unter **Einstellungen → Single Sign-on** und mit einer eingerichteten Verbindung zum [Produktionsportal](https://github.com/Wiwaltill/sso) leitet `/login` direkt zum Produktionsportal weiter. Der Passwort-Login ist unter `/login?local=1` erreichbar.
 
-1. Im Portal als technische Rücksprungadresse des Stromplaners die öffentliche HTTPS-Adresse mit `/sso` hinterlegen, zum Beispiel `https://stromplaner.example.org/sso`. Bei einem Unterordner muss dieser in der Adresse enthalten sein.
-2. `config/portal-sso.example.php` in eine private Datei außerhalb des Webroots kopieren. In `portal_path` den absoluten Pfad zum Portalverzeichnis oberhalb von `public/` eintragen. Beide Anwendungen müssen auf demselben Webspace laufen. PHP braucht Zugriff auf den privaten Portalcode und Schreibzugriff auf die Portal-SQLite.
-3. In der privaten Datei unter `accounts` die Portal-Benutzer-IDs den IDs vorhandener Stromplaner-Konten zuordnen. Beispielsweise verknüpft `7 => 42` Portal-Konto 7 mit Stromplaner-Konto 42. Das Portal-Konto braucht die Stromplaner-Freigabe. Die Rolle ergibt sich aus dem aktiven Stromplaner-Konto.
-4. Den Pfad zur privaten Datei in der bestehenden `config/config.php` eintragen.
+1. Im Stromplaner **Einstellungen → Single Sign-on** öffnen. Die HTTPS-Adresse des Portals und den absoluten Pfad zum privaten Portalordner oberhalb von `public/` eintragen. **Verbindung prüfen und speichern** wählen. Beide Anwendungen laufen auf demselben Webspace. PHP benötigt PDO SQLite ab SQLite 3.35 und Schreibzugriff auf die Portal-Datenbank.
+2. Im Produktionsportal unter **System → Dienste → Stromplaner** die im Stromplaner angezeigte **SSO-Rücksprungadresse** speichern. Im Portal unter **Team** die gewünschten Konten für den Stromplaner freigeben.
+3. Im Stromplaner unter **Kontozuordnungen** die freigegebenen Portal-Konten mit bestehenden aktiven Stromplaner-Konten verbinden. Danach SSO aktivieren und speichern.
 
-```php
-define('PORTAL_SSO_CONFIG', '/privater/pfad/stromplaner-sso.php');
-```
-
-5. Im Stromplaner als Administrator **Einstellungen → Single Sign-on** öffnen, die Anmeldung über das Produktionsportal aktivieren und speichern.
+Bestehende Dateikonfigurationen bleiben nutzbar. Wer im Stromplaner dieselbe Portal-Installation über das Frontend speichert, übernimmt die bisherigen Kontozuordnungen.
 
 Bei aktiviertem SSO übernimmt der Stromplaner Hauptfarbe, Headerfarbe und Firmenlogo aus dem Produktionsportal. Änderungen des Portal-Designs werden beim nächsten Seitenaufruf sichtbar. Das Portal-Logo erscheint auch im PDF-Druck. Wird SSO ausgeschaltet oder ist das Portal-Design nicht erreichbar, verwendet der Stromplaner sein lokales Design.
 

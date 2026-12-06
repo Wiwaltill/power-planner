@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
+require_once __DIR__ . '/inc/portal-sso-web.php';
 $user = require_login();
 if (($user['role'] ?? '') !== 'admin') { header('Location: profile'); exit; }
 ensure_schema();
@@ -9,10 +10,61 @@ $error = $_SESSION['flash_error'] ?? '';
 unset($_SESSION['flash_message'], $_SESSION['flash_error']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
+    if ($action === 'save_portal_connection' || $action === 'save_portal_accounts') {
+        try {
+            if (!request_uses_https()) throw new DomainException('Bitte die Einstellungen über HTTPS aufrufen.');
+            $config = portal_sso_config();
+            if ($action === 'save_portal_connection') {
+                $next = portal_sso_verify_connection(
+                    trim((string)($_POST['portal_url'] ?? '')),
+                    trim((string)($_POST['portal_path'] ?? ''))
+                );
+                if ($config && $config['portal_path'] === $next['portal_path']
+                    && (!isset($config['portal_url']) || $config['portal_url'] === $next['portal_url'])) {
+                    $next['accounts'] = $config['accounts'];
+                } elseif (portal_sso_requested()) {
+                    throw new DomainException('Bitte SSO ausschalten, bevor du zu einer anderen Portal-Verbindung wechselst.');
+                }
+                $config = $next;
+                $_SESSION['flash_message'] = 'Zugriff auf die Portal-Datenbank geprüft. Verbindung gespeichert.';
+            } else {
+                if (!isset($config['portal_url'])) throw new DomainException('Bitte zuerst die Portal-Verbindung speichern.');
+                $portalPeople = portal_sso_people($config);
+                $localIds = array_map('intval', db()->query('SELECT id FROM users WHERE active = 1')->fetchAll(PDO::FETCH_COLUMN));
+                $accounts = [];
+                foreach ($portalPeople as $person) {
+                    $selected = $_POST['accounts'][$person['id']] ?? '';
+                    if ($selected === '') continue;
+                    $localId = filter_var($selected, FILTER_VALIDATE_INT);
+                    if ($localId === false || !in_array($localId, $localIds, true)
+                        || in_array($localId, $accounts, true)) {
+                        throw new DomainException('Bitte für jedes Portal-Konto ein eigenes aktives Stromplaner-Konto auswählen.');
+                    }
+                    $accounts[$person['id']] = $localId;
+                }
+                if (!$accounts && portal_sso_requested()) {
+                    throw new DomainException('Bitte SSO ausschalten, bevor du die letzte Kontozuordnung entfernst.');
+                }
+                $config['accounts'] = $accounts;
+                $_SESSION['flash_message'] = 'Kontozuordnungen wurden gespeichert.';
+            }
+            setting_set('portal_sso_connection', json_encode($config, JSON_THROW_ON_ERROR));
+        } catch (DomainException $exception) {
+            $_SESSION['flash_error'] = $exception->getMessage();
+        } catch (Throwable $exception) {
+            unset($_SESSION['flash_message']);
+            error_log('Stromplaner Portal-Verbindung: ' . get_class($exception));
+            $_SESSION['flash_error'] = 'Die Portal-Verbindung konnte nicht gespeichert werden. Bitte Pfad und SQLite-Zugriff prüfen.';
+        }
+        header('Location: settings#sso', true, 303);
+        exit;
+    }
     if ($action === 'save_portal_sso') {
         $enabled = isset($_POST['portal_sso_enabled']);
         if ($enabled && !portal_sso_available()) {
             $_SESSION['flash_error'] = 'SSO benötigt HTTPS und eine gültige private Portal-Konfiguration.';
+        } elseif ($enabled && empty(portal_sso_config()['accounts'])) {
+            $_SESSION['flash_error'] = 'Bitte zuerst mindestens ein Konto zuordnen.';
         } else {
             try {
                 if ($enabled) {
@@ -50,6 +102,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $currentLogo = setting_get('company_logo');
 $ssoRequested = portal_sso_requested();
 $ssoAvailable = portal_sso_available();
+$ssoConfig = portal_sso_config();
+$portalPeople = $localPeople = [];
+if ($ssoAvailable && isset($ssoConfig['portal_url'])) {
+    try {
+        $portalPeople = portal_sso_people($ssoConfig);
+        $localPeople = db()->query('SELECT id, name, email FROM users WHERE active = 1 ORDER BY name, email')->fetchAll();
+    } catch (Throwable $exception) {
+        $error = $error ?: 'Die Portal-Konten konnten nicht geladen werden.';
+    }
+}
 $pageTitle = 'Einstellungen';
 $activePage = 'settings';
 $pageScript = 'assets/js/settings.js';
@@ -69,10 +131,49 @@ require __DIR__ . '/inc/header.php';
       <div class="card p-4">
         <h2 class="h4">Single Sign-on</h2>
         <p class="small text-muted">Das Produktionsportal ergänzt den Passwort-Login und liefert die Hauptfarbe, Headerfarbe und das Firmenlogo.</p>
-        <?php if (!$ssoAvailable): ?>
-          <div class="alert alert-warning">Für SSO benötigt der Stromplaner HTTPS und eine gültige private Portal-Konfiguration. <a href="https://github.com/Wiwaltill/power-planner#optionale-anmeldung-%C3%BCber-das-produktionsportal" class="alert-link">Einrichtung ansehen</a></div>
+        <?php if (!request_uses_https()): ?>
+          <div class="alert alert-warning">Für die SSO-Einrichtung müssen die Einstellungen über HTTPS aufgerufen werden.</div>
         <?php elseif ($ssoRequested && !$portalBranding): ?>
           <div class="alert alert-warning">Das Design des Produktionsportals konnte derzeit nicht geladen werden.</div>
+        <?php endif; ?>
+        <form method="post" class="row g-3 mb-4"><?= csrf_field() ?>
+          <input type="hidden" name="action" value="save_portal_connection">
+          <div class="col-md-6">
+            <label class="form-label" for="portalUrl">HTTPS-Adresse des Produktionsportals</label>
+            <input id="portalUrl" name="portal_url" type="url" required class="form-control" value="<?= e($ssoConfig['portal_url'] ?? '') ?>" placeholder="https://portal.example.org/index.php">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="portalPath">Privater Portalordner auf dem Webspace</label>
+            <input id="portalPath" name="portal_path" required class="form-control" value="<?= e($ssoConfig['portal_path'] ?? '') ?>" placeholder="/pfad/zum/produktionsportal">
+          </div>
+          <div class="col-12">
+            <p class="form-text mt-0">Im Portal muss diese Rücksprungadresse hinterlegt sein <code><?= e(app_full_url('sso')) ?></code></p>
+            <button type="submit" class="btn btn-outline-primary">Verbindung prüfen und speichern</button>
+          </div>
+        </form>
+        <?php if (isset($ssoConfig['portal_url'])): ?>
+          <h3 class="h6">Kontozuordnungen</h3>
+          <?php if ($portalPeople): ?>
+            <form method="post" class="mb-4"><?= csrf_field() ?>
+              <input type="hidden" name="action" value="save_portal_accounts">
+              <div class="row g-3 mb-3">
+                <?php foreach ($portalPeople as $person): ?>
+                  <div class="col-md-6">
+                    <label class="form-label" for="portalAccount<?= (int)$person['id'] ?>"><?= e($person['username']) ?></label>
+                    <select class="form-select" id="portalAccount<?= (int)$person['id'] ?>" name="accounts[<?= (int)$person['id'] ?>]">
+                      <option value="">Keine Zuordnung</option>
+                      <?php foreach ($localPeople as $localPerson): ?>
+                        <option value="<?= (int)$localPerson['id'] ?>" <?= (int)($ssoConfig['accounts'][$person['id']] ?? 0) === (int)$localPerson['id'] ? 'selected' : '' ?>><?= e($localPerson['name'] . ' · ' . $localPerson['email']) ?></option>
+                      <?php endforeach; ?>
+                    </select>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+              <button type="submit" class="btn btn-outline-primary">Kontozuordnungen speichern</button>
+            </form>
+          <?php else: ?>
+            <p class="text-muted">Im Produktionsportal muss mindestens ein aktives Konto für den Stromplaner freigegeben sein.</p>
+          <?php endif; ?>
         <?php endif; ?>
         <form method="post" class="d-flex flex-wrap align-items-center gap-3"><?= csrf_field() ?>
           <input type="hidden" name="action" value="save_portal_sso">
