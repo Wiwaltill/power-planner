@@ -104,7 +104,20 @@
     }
   });
 
+  function apiFetch(url, options = {}) {
+    const headers = new Headers(options.headers);
+    const method = (options.method || 'GET').toUpperCase();
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+      if (new URL(url, window.location.href).origin !== window.location.origin) {
+        throw new Error('API-Anfragen müssen an diese Anwendung gerichtet sein.');
+      }
+      headers.set('X-CSRF-Token', document.querySelector('meta[name="csrf-token"]').content);
+    }
+    return fetch(url, {credentials: 'same-origin', ...options, headers});
+  }
+
   window.AppUI = {
+    apiFetch,
     notice,
     success: msg => notice(msg, 'success', 'Erfolg'),
     error: msg => notice(msg, 'danger', 'Fehler'),

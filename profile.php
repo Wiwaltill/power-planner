@@ -63,7 +63,7 @@ require __DIR__ . '/inc/header.php';
     <div class="col-lg-6">
       <div class="card p-4 h-100">
         <h2 class="h5 mb-3">E-Mail-Adresse ändern</h2>
-        <form method="post" class="row g-3">
+        <form method="post" class="row g-3"><?= csrf_field() ?>
           <input type="hidden" name="action" value="update_email">
           <div class="col-12">
             <label class="form-label">Name</label>
@@ -82,7 +82,7 @@ require __DIR__ . '/inc/header.php';
     <div class="col-lg-6">
       <div class="card p-4 h-100">
         <h2 class="h5 mb-3">Passwort ändern</h2>
-        <form method="post" class="row g-3">
+        <form method="post" class="row g-3"><?= csrf_field() ?>
           <input type="hidden" name="action" value="update_password">
           <div class="col-12">
             <label class="form-label">Aktuelles Passwort</label>

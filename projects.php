@@ -158,7 +158,7 @@ require __DIR__ . '/inc/header.php';
     <div class="col-lg-4">
       <div class="card p-4 planner-form-card">
         <h1 class="h3">Neues Projekt</h1>
-        <form method="post" class="row g-3">
+        <form method="post" class="row g-3"><?= csrf_field() ?>
           <div class="col-12"><label class="form-label">Projektname</label><input class="form-control" name="name" required></div>
           <div class="col-12"><label class="form-label">Kunde</label><input class="form-control" name="client"></div>
           <div class="col-12"><label class="form-label">Techniker</label><input class="form-control" name="technician" value="<?= e($user['name']) ?>"></div>
@@ -184,7 +184,7 @@ require __DIR__ . '/inc/header.php';
       <div class="card p-4 mt-4">
         <h2 class="h5 mb-3"><i class="bi bi-upload me-2"></i>Projekt importieren</h2>
         <p class="text-muted small mb-3">Ein einzelnes Projekt aus einer Power-Planner-JSON-Datei lokal wiederherstellen.</p>
-        <form method="post" action="<?= e(app_url('project-import')) ?>" enctype="multipart/form-data" class="row g-3">
+        <form method="post" action="<?= e(app_url('project-import')) ?>" enctype="multipart/form-data" class="row g-3"><?= csrf_field() ?>
           <div class="col-12"><input class="form-control" type="file" name="project_file" accept="application/json,.json" required></div>
           <div class="col-12"><button class="btn btn-outline-primary w-100" type="submit"><i class="bi bi-upload me-1"></i>Projekt importieren</button></div>
         </form>
@@ -213,14 +213,14 @@ require __DIR__ . '/inc/header.php';
                 </a>
                 <div class="d-flex gap-2 flex-wrap justify-content-end">
                   <a class="btn btn-sm btn-outline-primary" href="<?= e(app_url('project?id=' . (int)$p['id'])) ?>">Öffnen</a>
-                  <form method="post" class="d-inline"><input type="hidden" name="action" value="duplicate"><input type="hidden" name="project_id" value="<?= (int)$p['id'] ?>"><button class="btn btn-sm btn-outline-secondary">Duplizieren</button></form>
+                  <form method="post" class="d-inline"><?= csrf_field() ?><input type="hidden" name="action" value="duplicate"><input type="hidden" name="project_id" value="<?= (int)$p['id'] ?>"><button class="btn btn-sm btn-outline-secondary">Duplizieren</button></form>
                 </div>
               </div>
               <?php if ((int)$p['is_owner'] === 1): ?>
                 <div class="modal fade" id="deleteProjectModal<?= (int)$p['id'] ?>" tabindex="-1" aria-hidden="true">
                   <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
-                      <form method="post">
+                      <form method="post"><?= csrf_field() ?>
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="project_id" value="<?= (int)$p['id'] ?>">
                         <div class="modal-header">
@@ -260,7 +260,7 @@ require __DIR__ . '/inc/header.php';
               <td class="text-end">
                 <a class="btn btn-sm btn-outline-primary" href="<?= e(app_url('project?id=' . (int)$p['id'])) ?>">Öffnen</a>
                 <?php if (project_can_manage_archived($p)): ?>
-                  <form method="post" class="d-inline"><input type="hidden" name="action" value="unarchive"><input type="hidden" name="project_id" value="<?= (int)$p['id'] ?>"><button class="btn btn-sm btn-outline-success">Reaktivieren</button></form>
+                  <form method="post" class="d-inline"><?= csrf_field() ?><input type="hidden" name="action" value="unarchive"><input type="hidden" name="project_id" value="<?= (int)$p['id'] ?>"><button class="btn btn-sm btn-outline-success">Reaktivieren</button></form>
                 <?php endif; ?>
               </td>
             </tr>

@@ -55,13 +55,13 @@ require __DIR__ . '/inc/header.php';
         <?php else: ?>
           <p class="text-muted">Noch kein Firmenlogo hinterlegt.</p>
         <?php endif; ?>
-        <form method="post" enctype="multipart/form-data" class="row g-3 align-items-end">
+        <form method="post" enctype="multipart/form-data" class="row g-3 align-items-end"><?= csrf_field() ?>
           <input type="hidden" name="action" value="upload_logo">
           <div class="col-lg-8"><label class="form-label">Logo hochladen</label><input type="file" name="company_logo" class="form-control" accept="image/png,image/jpeg,image/gif,image/webp" required></div>
           <div class="col-lg-4"><button class="btn btn-primary w-100">Logo speichern</button></div>
         </form>
         <?php if ($currentLogo): ?>
-          <form method="post" class="mt-3">
+          <form method="post" class="mt-3"><?= csrf_field() ?>
             <input type="hidden" name="action" value="delete_logo">
             <button class="btn btn-outline-danger btn-sm" type="submit">Logo entfernen</button>
           </form>
@@ -169,7 +169,7 @@ require __DIR__ . '/inc/header.php';
 <div class="modal fade" id="restoreBackupModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <form method="post" action="<?= e(app_url('backup')) ?>" enctype="multipart/form-data">
+      <form method="post" action="<?= e(app_url('backup')) ?>" enctype="multipart/form-data"><?= csrf_field() ?>
         <div class="modal-header">
           <h5 class="modal-title">Backup wiederherstellen</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>

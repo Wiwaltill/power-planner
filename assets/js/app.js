@@ -48,7 +48,7 @@ const els = {
   clearPlan: $('clearPlan')
 };
 async function getJson(url){
-  const r=await fetch(url,{credentials:'same-origin'});
+  const r=await AppUI.apiFetch(url,{credentials:'same-origin'});
   const text=await r.text();
   let data;
   try { data = text ? JSON.parse(text) : null; } catch(e) { throw new Error('Ungültige Serverantwort: '+text.slice(0,160)); }
@@ -56,7 +56,7 @@ async function getJson(url){
   return data;
 }
 async function sendJson(url, method='POST', data={}){
-  const r=await fetch(url,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const r=await AppUI.apiFetch(url,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const text=await r.text();
   let res={};
   try { res = text ? JSON.parse(text) : {}; } catch(e) { throw new Error('Ungültige Serverantwort: '+text.slice(0,160)); }
@@ -79,7 +79,7 @@ function renderPlanCard(i){ return `<article class="plan-card" draggable="${canE
 function renderRows(){ els.planRows.innerHTML=plan.length?plan.map(i=>`<tr><td><strong>${esc(i.name)}</strong><div class="small-muted">${esc(i.category||'-')}</div></td><td>${esc(i.brand||'-')}</td><td><input class="form-control form-control-sm plan-quantity-input" type="number" min="1" value="${i.quantity}" onchange="updateQuantity(${i.id},this.value)" ${canEditProject ? '' : 'disabled'}></td><td>${esc(circuitName(i.circuit_id))}</td><td>${i.phase}</td><td>${fmtW(itemWatts(i))}</td><td>${fmtA(itemAmps(i))}</td><td><textarea class="form-control form-control-sm plan-remarks-input" onchange="updateRemarks(${i.id},this.value)" ${canEditProject ? '' : 'disabled'}>${esc(i.remarks||'')}</textarea></td><td class="text-end">${canEditProject ? `<button class="btn btn-sm btn-outline-danger" onclick="removeItem(${i.id})">Löschen</button>` : ''}</td></tr>`).join(''):'<tr><td colspan="9" class="text-center text-muted py-4">Noch keine Geräte im Plan.</td></tr>'; }
 async function updateQuantity(id,v){ const i=plan.find(x=>Number(x.id)===Number(id)); await savePatch(i,{quantity:Math.max(1,Number(v||1))}); }
 async function updateRemarks(id,v){ const i=plan.find(x=>Number(x.id)===Number(id)); await savePatch(i,{remarks:v}); }
-async function removeItem(id){ if(!canEditProject) return; await fetch(`${api.items}&id=${id}`,{method:'DELETE',credentials:'same-origin'}); await loadAll(); }
+async function removeItem(id){ if(!canEditProject) return; await AppUI.apiFetch(`${api.items}&id=${id}`,{method:'DELETE',credentials:'same-origin'}); await loadAll(); }
 window.updateQuantity=updateQuantity; window.updateRemarks=updateRemarks; window.removeItem=removeItem;
 
 function renderProjectMetrics(){
@@ -122,12 +122,12 @@ async function createCircuit(){
 }
 els.addCircuit.addEventListener('click', createCircuit);
 els.newCircuitName.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); createCircuit(); } });
-els.deleteCircuit.addEventListener('click',async()=>{ if(!canEditProject){ AppUI.warning('Archivierte oder schreibgeschützte Projekte können nicht bearbeitet werden.'); return; } if(!(await AppUI.confirm('Stromkreis löschen? Zugeordnete Planpositionen werden entfernt.', {title:'Stromkreis löschen', confirmText:'Löschen'})))return; const r=await fetch(`${api.circuits}&id=${activeCircuit}`,{method:'DELETE',credentials:'same-origin'}); const res=await r.json(); if(!r.ok){ AppUI.error(res.error); return; } activeCircuit=null; await loadAll(); });
+els.deleteCircuit.addEventListener('click',async()=>{ if(!canEditProject){ AppUI.warning('Archivierte oder schreibgeschützte Projekte können nicht bearbeitet werden.'); return; } if(!(await AppUI.confirm('Stromkreis löschen? Zugeordnete Planpositionen werden entfernt.', {title:'Stromkreis löschen', confirmText:'Löschen'})))return; const r=await AppUI.apiFetch(`${api.circuits}&id=${activeCircuit}`,{method:'DELETE',credentials:'same-origin'}); const res=await r.json(); if(!r.ok){ AppUI.error(res.error); return; } activeCircuit=null; await loadAll(); });
 els.deviceSearch.addEventListener('input',renderDeviceSelect); els.categoryFilter.addEventListener('change',renderDeviceSelect);
 els.exportPdf.addEventListener('click',()=>{ renderPrint(); window.print(); });
 els.exportCsv.addEventListener('click',()=>{ const rows=[['Gerät','Marke','Anzahl','Stromkreis','Phase','Watt','Ampere','Bemerkung'],...plan.map(i=>[i.name,i.brand,i.quantity,circuitName(i.circuit_id),i.phase,itemWatts(i),itemAmps(i).toFixed(2),i.remarks||''])]; const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='stromplan.csv'; a.click(); });
 els.autoDistribute.addEventListener('click',async()=>{ if(!canEditProject){ AppUI.warning('Archivierte oder schreibgeschützte Projekte können nicht bearbeitet werden.'); return; } const current=plan.filter(i=>Number(i.circuit_id)===Number(activeCircuit)); let totals={L1:0,L2:0,L3:0}; for(const i of current.sort((a,b)=>itemWatts(b)-itemWatts(a))){ const phase=phases.reduce((min,p)=>totals[p]<totals[min]?p:min,'L1'); totals[phase]+=itemAmps(i); await sendJson(`${api.items}&id=${i.id}`,'PATCH',{phase}); } await loadAll(); });
-els.clearPlan.addEventListener('click',async()=>{ if(!canEditProject){ AppUI.warning('Archivierte oder schreibgeschützte Projekte können nicht bearbeitet werden.'); return; } if(await AppUI.confirm('Gesamten Plan leeren?', {title:'Plan leeren', confirmText:'Leeren'})){ await fetch(`${api.items}&all=1`,{method:'DELETE',credentials:'same-origin'}); await loadAll(); }});
+els.clearPlan.addEventListener('click',async()=>{ if(!canEditProject){ AppUI.warning('Archivierte oder schreibgeschützte Projekte können nicht bearbeitet werden.'); return; } if(await AppUI.confirm('Gesamten Plan leeren?', {title:'Plan leeren', confirmText:'Leeren'})){ await AppUI.apiFetch(`${api.items}&all=1`,{method:'DELETE',credentials:'same-origin'}); await loadAll(); }});
 
 function initProjectTabs(){
   const tabs = document.querySelectorAll('#projectTabs [data-bs-toggle="pill"]');

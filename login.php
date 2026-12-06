@@ -1,26 +1,38 @@
 <?php
 require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
+require_once __DIR__ . '/inc/login-rate-limit.php';
 if (current_user()) { header('Location: projects'); exit; }
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim($_POST['email'] ?? '');
-    $password = $_POST['password'] ?? '';
-    $stmt = db()->prepare('SELECT * FROM users WHERE email = ? AND active = 1');
+    $email = trim((string)($_POST['email'] ?? ''));
+    $password = (string)($_POST['password'] ?? '');
+    $pdo = db();
+    $stmt = $pdo->prepare('SELECT id, password_hash FROM users WHERE email = ? AND active = 1');
     $stmt->execute([$email]);
     $user = $stmt->fetch();
-    if ($user && password_verify($password, $user['password_hash'])) {
-        login_user((int)$user['id']);
-        header('Location: projects'); exit;
+    $bucket = $user ? 'user:' . $user['id'] : 'email:' . strtolower($email);
+    $retryAfter = reserve_login_attempt($pdo, $bucket);
+    if ($retryAfter > 0) {
+        http_response_code(429);
+        header('Retry-After: ' . $retryAfter);
+        $error = 'Zu viele Anmeldeversuche. Bitte versuche es in einigen Minuten erneut.';
+    } else {
+        // Keep password verification time comparable for unknown and inactive accounts.
+        $hash = $user['password_hash'] ?? '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
+        if (password_verify($password, $hash) && $user) {
+            login_user((int)$user['id']);
+            header('Location: projects'); exit;
+        }
+        $error = 'E-Mail oder Passwort ist falsch.';
     }
-    $error = 'E-Mail oder Passwort ist falsch.';
 }
 $pageTitle = 'Login'; $activePage = 'login'; require __DIR__ . '/inc/header.php';
 ?>
 <main class="container py-5 flex-grow-1"><div class="row justify-content-center"><div class="col-md-5"><div class="card p-4">
 <h1 class="h3 mb-3">Login</h1>
 <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
-<form method="post" class="row g-3">
+<form method="post" class="row g-3"><?= csrf_field() ?>
   <div class="col-12"><label class="form-label">E-Mail</label><input class="form-control" type="email" name="email" required></div>
   <div class="col-12"><label class="form-label">Passwort</label><input class="form-control" type="password" name="password" required></div>
   <div class="col-12"><button class="btn btn-primary w-100">Einloggen</button></div>

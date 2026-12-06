@@ -8,7 +8,7 @@ const byId = id => document.getElementById(id);
 const amp = d => Number(d.power_w || 0) / Number(d.voltage_v || 230);
 
 async function fetchJson(url, opts = {}) {
-  const r = await fetch(url, {credentials:'same-origin', ...opts});
+  const r = await AppUI.apiFetch(url, {credentials:'same-origin', ...opts});
   const text = await r.text();
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch(e) { throw new Error('Ungültige Serverantwort: ' + text.slice(0,160)); }

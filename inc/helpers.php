@@ -297,6 +297,3 @@ function all_project_tags(): array {
     $stmt = db()->query('SELECT id, name, color FROM project_tags ORDER BY name');
     return $stmt->fetchAll();
 }
-function qr_png_url(string $data, int $size = 140): string {
-    return 'https://api.qrserver.com/v1/create-qr-code/?size=' . $size . 'x' . $size . '&data=' . rawurlencode($data);
-}

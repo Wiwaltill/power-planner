@@ -1,9 +1,8 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) session_start();
-require_once __DIR__ . '/inc/db.php';
-require_once __DIR__ . '/inc/migrations.php';
+require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
 ensure_schema();
+header('Referrer-Policy: no-referrer');
 $token = trim((string)($_GET['token'] ?? ''));
 $project = public_project_by_token($token);
 if (!$project) {
@@ -16,12 +15,13 @@ if (!$project) {
 }
 if (public_project_requires_password($project)) {
     $sessionKey = 'public_project_ok_' . (string)$project['public_share_token'];
-    $ok = !empty($_SESSION[$sessionKey]);
+    $passwordHash = (string)$project['public_share_password_hash'];
+    $ok = ($_SESSION[$sessionKey] ?? null) === $passwordHash;
     $error = '';
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $password = (string)($_POST['share_password'] ?? '');
         if (public_project_password_ok($project, $password)) {
-            $_SESSION[$sessionKey] = true;
+            $_SESSION[$sessionKey] = $passwordHash;
             $ok = true;
         } else {
             $error = 'Das Passwort ist nicht korrekt.';
@@ -32,7 +32,7 @@ if (public_project_requires_password($project)) {
         require __DIR__ . '/inc/header.php';
         echo '<main class="container py-5 flex-grow-1"><div class="row justify-content-center"><div class="col-md-5"><div class="card p-4"><h1 class="h4 mb-3">Passwort erforderlich</h1>';
         if ($error) echo '<div class="alert alert-danger">' . e($error) . '</div>';
-        echo '<form method="post"><label class="form-label">Passwort</label><input class="form-control mb-3" type="password" name="share_password" required autofocus><button class="btn btn-primary w-100">Projekt öffnen</button></form></div></div></div></main>';
+        echo '<form method="post">' . csrf_field() . '<label class="form-label">Passwort</label><input class="form-control mb-3" type="password" name="share_password" required autofocus><button class="btn btn-primary w-100">Projekt öffnen</button></form></div></div></div></main>';
         require __DIR__ . '/inc/footer.php';
         exit;
     }
@@ -135,7 +135,7 @@ require __DIR__ . '/inc/header.php';
           <p><?= e($project['name']) ?> · <?= e($project['client'] ?: 'Kein Kunde') ?></p>
         </div>
       </div>
-      <div class="print-meta"><?= date('d.m.Y') ?></div><div class="print-qr public-print-qr"><img src="<?= e(qr_png_url(app_full_url('public-project?token=' . urlencode($project['public_share_token'])), 120)) ?>" alt="QR-Code"><div>Web-Share</div></div>
+      <div class="print-meta"><?= date('d.m.Y') ?></div><div class="print-qr public-print-qr"><img data-share-qr="<?= e(app_full_url('public-project?token=' . urlencode($project['public_share_token']))) ?>" width="120" height="120" alt="QR-Code"><div>Web-Share</div></div>
     </div>
 
     <?php foreach ($circuits as $c): $cid = (int)$c['id']; $row = $summary[$cid] ?? ['L1'=>0,'L2'=>0,'L3'=>0]; ?>
@@ -193,4 +193,4 @@ require __DIR__ . '/inc/header.php';
   </section>
 
 </main>
-<?php require __DIR__ . '/inc/footer.php'; ?>
+<?php $renderShareQr = true; require __DIR__ . '/inc/footer.php'; ?>

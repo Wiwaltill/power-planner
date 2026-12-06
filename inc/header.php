@@ -36,6 +36,7 @@ function app_asset_url(string $path = ''): string {
   <link href="<?= e(app_asset_url('assets/css/style.css')) ?>" rel="stylesheet">
   <script>window.APP_BASE_PATH = <?= json_encode($basePath, JSON_UNESCAPED_SLASHES) ?>;</script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 </head>
 <body class="d-flex flex-column min-vh-100">
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
@@ -54,7 +55,7 @@ function app_asset_url(string $path = ''): string {
           <?php endif; ?>
           <li class="nav-item"><a class="nav-link<?= nav_active('profile', $activePage) ?>" href="<?= e(app_url('profile')) ?>"><i class="bi bi-person-circle me-1"></i>Profil</a></li>
           <li class="nav-item"><span class="nav-link disabled"><?= e($user['name']) ?></span></li>
-          <li class="nav-item"><a class="nav-link" href="<?= e(app_url('logout')) ?>"><i class="bi bi-box-arrow-right me-1"></i>Logout</a></li>
+          <li class="nav-item"><form method="post" action="<?= e(app_url('logout')) ?>"><?= csrf_field() ?><button type="submit" class="nav-link"><i class="bi bi-box-arrow-right me-1"></i>Logout</button></form></li>
         <?php else: ?>
           <li class="nav-item"><a class="nav-link<?= nav_active('login', $activePage) ?>" href="<?= e(app_url('login')) ?>"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a></li>
         <?php endif; ?>

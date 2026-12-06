@@ -3,7 +3,7 @@ const tagColorLabels = {secondary:'Grau', primary:'Blau', success:'Grün', warni
 const tagColors = ['secondary','primary','success','warning','danger','info','dark'];
 const escSettings = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
 async function settingsJson(url, opts={}) {
-  const r = await fetch(url, {credentials:'same-origin', ...opts});
+  const r = await AppUI.apiFetch(url, {credentials:'same-origin', ...opts});
   const text = await r.text();
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch(e) { throw new Error('Ungültige Serverantwort.'); }

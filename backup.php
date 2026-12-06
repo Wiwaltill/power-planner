@@ -47,11 +47,10 @@ function export_backup(PDO $pdo, array $tables): void {
         $payload['tables'][$table] = $stmt->fetchAll();
     }
 
-    $tmp = tempnam(sys_get_temp_dir(), 'stromplaner_backup_');
-    $zipPath = $tmp . '.zip';
-    @unlink($tmp);
+    $zipPath = tempnam(sys_get_temp_dir(), 'stromplaner_backup_');
     $zip = new ZipArchive();
-    if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+    if ($zipPath === false || $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+        if ($zipPath !== false) unlink($zipPath);
         http_response_code(500);
         echo 'Backup-ZIP konnte nicht erstellt werden.';
         exit;

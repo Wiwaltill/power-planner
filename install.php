@@ -5,6 +5,9 @@ if (file_exists($configPath) && file_exists($lockPath)) {
     header('Location: login');
     exit;
 }
+require_once __DIR__ . '/inc/security.php';
+start_app_session();
+verify_csrf_request();
 $error = '';
 $success = false;
 
@@ -89,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <a class="btn btn-primary" href="login">Zum Login</a>
         <?php else: ?>
           <?php if ($error): ?><div class="alert alert-danger"><?= h($error) ?></div><?php endif; ?>
-          <form enctype="multipart/form-data" method="post" class="row g-3">
+          <form enctype="multipart/form-data" method="post" class="row g-3"><?= csrf_field() ?>
             <h2 class="h5">Datenbank</h2>
             <div class="col-md-6"><label class="form-label">Host</label><input class="form-control" name="db_host" value="<?= h($_POST['db_host'] ?? 'localhost') ?>" required></div>
             <div class="col-md-6"><label class="form-label">Datenbankname</label><input class="form-control" name="db_name" value="<?= h($_POST['db_name'] ?? '') ?>" required></div>

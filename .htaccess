@@ -1,4 +1,6 @@
 RewriteEngine On
+# Block direct requests for update archives from older installations.
+RewriteRule ^backups(?:/|$) - [F,NC]
 RewriteCond %{THE_REQUEST} \s/+(.+?)\.php[\s?] [NC]
 RewriteRule ^ %1 [R=301,L]
 RewriteCond %{REQUEST_FILENAME} !-d

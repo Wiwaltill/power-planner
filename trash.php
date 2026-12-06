@@ -108,7 +108,7 @@ require __DIR__ . '/inc/header.php';
                   <td><?= e($p['deleted_at']) ?></td>
                   <td><?= (int)$p['circuits'] ?> Stromkreis(e), <?= (int)$p['items'] ?> Position(en)</td>
                   <td class="text-end">
-                    <form method="post" class="d-inline"><input type="hidden" name="action" value="restore_project"><input type="hidden" name="project_id" value="<?= (int)$p['id'] ?>"><button class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Wiederherstellen</button></form>
+                    <form method="post" class="d-inline"><?= csrf_field() ?><input type="hidden" name="action" value="restore_project"><input type="hidden" name="project_id" value="<?= (int)$p['id'] ?>"><button class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Wiederherstellen</button></form>
                     <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#purgeProjectModal<?= (int)$p['id'] ?>"><i class="bi bi-trash3 me-1"></i>Endgültig löschen</button>
                   </td>
                 </tr>
@@ -140,7 +140,7 @@ require __DIR__ . '/inc/header.php';
                   <td><?= e($d['connector'] ?: '-') ?></td>
                   <td><?= e($d['deleted_at']) ?></td>
                   <td class="text-end">
-                    <form method="post" class="d-inline"><input type="hidden" name="action" value="restore_device"><input type="hidden" name="device_id" value="<?= (int)$d['id'] ?>"><button class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Wiederherstellen</button></form>
+                    <form method="post" class="d-inline"><?= csrf_field() ?><input type="hidden" name="action" value="restore_device"><input type="hidden" name="device_id" value="<?= (int)$d['id'] ?>"><button class="btn btn-sm btn-outline-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Wiederherstellen</button></form>
                     <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#purgeDeviceModal<?= (int)$d['id'] ?>"><i class="bi bi-trash3 me-1"></i>Endgültig löschen</button>
                   </td>
                 </tr>
@@ -155,7 +155,7 @@ require __DIR__ . '/inc/header.php';
 
   <?php foreach ($trashProjects as $p): ?>
     <div class="modal fade" id="purgeProjectModal<?= (int)$p['id'] ?>" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post">
+      <div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post"><?= csrf_field() ?>
         <input type="hidden" name="action" value="purge_project"><input type="hidden" name="project_id" value="<?= (int)$p['id'] ?>">
         <div class="modal-header"><h5 class="modal-title">Projekt endgültig löschen</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button></div>
         <div class="modal-body"><p>Dieses Projekt wird unwiderruflich gelöscht. Bitte Projektnamen eingeben:</p><p class="fw-semibold"><?= e($p['name']) ?></p><input class="form-control" name="confirm_project_name" required></div>
@@ -166,7 +166,7 @@ require __DIR__ . '/inc/header.php';
 
   <?php foreach ($trashDevices as $d): ?>
     <div class="modal fade" id="purgeDeviceModal<?= (int)$d['id'] ?>" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post">
+      <div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post"><?= csrf_field() ?>
         <input type="hidden" name="action" value="purge_device"><input type="hidden" name="device_id" value="<?= (int)$d['id'] ?>">
         <div class="modal-header"><h5 class="modal-title">Gerät endgültig löschen</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button></div>
         <div class="modal-body"><p>Dieses Gerät wird unwiderruflich gelöscht.</p><p class="fw-semibold mb-0"><?= e($d['name']) ?></p></div>

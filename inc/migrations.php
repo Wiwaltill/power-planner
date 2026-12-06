@@ -15,6 +15,13 @@ function ensure_schema(): void {
     $done = true;
     $pdo = db();
 
+    $pdo->exec("CREATE TABLE IF NOT EXISTS login_attempts (
+        bucket CHAR(64) CHARACTER SET ascii PRIMARY KEY,
+        attempts SMALLINT UNSIGNED NOT NULL,
+        expires_at INT UNSIGNED NOT NULL,
+        INDEX idx_login_attempts_expires (expires_at)
+    ) ENGINE=InnoDB");
+
 
     $pdo->exec("CREATE TABLE IF NOT EXISTS schema_migrations (
         version VARCHAR(50) NOT NULL PRIMARY KEY,
