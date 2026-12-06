@@ -54,6 +54,14 @@ try {
 
     $identity = portal_sso_request($config, 'exchange', ['code' => $code, 'verifier' => $pending['verifier']]);
     login_user(portal_local_user($config, $identity));
+    if (is_string($identity['services_ticket'] ?? null) && is_int($identity['services_expires'] ?? null)) {
+        $_SESSION['portal_service_menu'] = [
+            'connection' => portal_sso_fingerprint($config),
+            'subject' => $identity['sub'],
+            'ticket' => $identity['services_ticket'],
+            'expires' => $identity['services_expires'],
+        ];
+    }
     header('Location: projects', true, 303);
     exit;
 } catch (DomainException $exception) {

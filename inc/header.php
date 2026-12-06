@@ -7,7 +7,10 @@ $pageTitle = $pageTitle ?? APP_NAME;
 $activePage = $activePage ?? '';
 $user = current_user();
 $brand = corporate_design();
-$portalBrand = portal_sso_branding(portal_sso_config());
+$headerPortal = portal_sso_config();
+$portalBrand = portal_sso_branding($headerPortal);
+$showPortalServices = $user && portal_sso_enabled($headerPortal);
+$portalLinks = $showPortalServices ? portal_sso_service_links($headerPortal) : [];
 $headerBrand = $portalBrand + $brand;
 $primaryRgb = implode(',', array_map('hexdec', str_split(substr($headerBrand['primary_color'], 1), 2)));
 $mainLinks = ['projects' => ['folder2-open', 'Projekte'], 'devices' => ['lightning-charge', 'Geräte'], 'trash' => ['trash3', 'Papierkorb']];
@@ -75,6 +78,24 @@ $companyLogoUrl = $portalBrand['logo_url'] ?? ($brand['logo_path'] ? app_asset_u
       <div class="navbar-nav ms-auto align-items-xl-center">
         <?php if (($user['role'] ?? '') === 'admin'): ?>
           <a class="nav-link<?= nav_active('settings', $activePage) ?>" href="<?= e(app_url('settings')) ?>"<?= $activePage === 'settings' ? ' aria-current="page"' : '' ?>><i class="bi bi-gear" aria-hidden="true"></i><span>System</span></a>
+        <?php endif; ?>
+        <?php if ($showPortalServices): ?>
+          <div class="nav-item dropdown">
+            <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-grid-3x3-gap-fill" aria-hidden="true"></i><span>Dienste</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-label="Dienste">
+              <li><a class="dropdown-item d-flex gap-2" href="<?= e($headerPortal['portal_url']) ?>" target="_blank" rel="noopener noreferrer"><i class="bi bi-house-door" aria-hidden="true"></i><span>Produktionsportal<span class="visually-hidden"> (öffnet in einem neuen Tab)</span></span></a></li>
+              <?php if ($portalLinks): ?><li><hr class="dropdown-divider"></li><?php endif; ?>
+              <?php foreach ($portalLinks as $link): ?>
+                <?php $icon = match ($link['icon']) {
+                    'cloud' => 'cloud', 'bolt', 'plug' => 'lightning-charge', 'calendar' => 'calendar3',
+                    'folder' => 'folder2-open', 'link' => 'link-45deg', default => 'globe',
+                }; ?>
+                <li><a class="dropdown-item d-flex gap-2" href="<?= e($link['url']) ?>" target="_blank" rel="noopener noreferrer"><i class="bi bi-<?= e($icon) ?>" aria-hidden="true"></i><span dir="auto"><?= e($link['name']) ?><span class="visually-hidden"> (öffnet in einem neuen Tab)</span></span></a></li>
+              <?php endforeach; ?>
+            </ul>
+          </div>
         <?php endif; ?>
         <div class="nav-item dropdown">
           <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Darstellung wählen" title="Darstellung wählen"><i class="bi bi-circle-half" data-theme-current-icon aria-hidden="true"></i></button>

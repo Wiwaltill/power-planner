@@ -55,6 +55,8 @@ location ^~ /backups/ { deny all; }
 
 Bei aktivem SSO öffnet `/login` das Portal. Das Passwortformular ist weiterhin unter `/login?local=1` erreichbar. Firmenname, Logo, Farben und Darstellungsstandard können optional vom Portal übernommen werden. Eine im Browser gewählte Darstellung hat Vorrang.
 
+Bei bestehender Kopplung werden neue Konten im Produktionsportal freigegeben. Bei aktivem SSO bietet das Menü **Dienste** einen direkten Weg zum Portal. Nach der SSO-Anmeldung zeigt es zusätzlich die für das Portalkonto verfügbaren Dienste.
+
 Für die Kopplung braucht der Stromplaner HTTPS, PHP ab 8.2 mit cURL und ausgehenden HTTPS-Zugriff auf den öffentlichen DNS-Namen des Portals. Bei Nginx muss `/portal-login` auf `portal-login.php` verweisen. Die Kopplung enthält Zugangsdaten und ist vom Anwendungsbackup ausgenommen.
 
 ## Ziel

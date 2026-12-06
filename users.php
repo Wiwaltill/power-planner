@@ -4,6 +4,7 @@ require_once __DIR__ . '/inc/helpers.php';
 require_once __DIR__ . '/inc/portal-sso.php';
 require_once __DIR__ . '/inc/portal-users.php';
 $admin = require_admin();
+$portalConfig = portal_sso_config();
 $error = '';
 $success = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -18,6 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $success = 'Rolle wurde gespeichert.';
         }
         if ($action === 'create') {
+            if ($portalConfig !== null) throw new RuntimeException('Neue Nutzer für den Stromplaner werden im Produktionsportal freigegeben.');
             $name = trim($_POST['name'] ?? '');
             $email = trim($_POST['email'] ?? '');
             $password = (string)($_POST['password'] ?? '');
@@ -57,7 +59,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = $e->getMessage();
     }
 }
-$portalConfig = portal_sso_config();
 $syncError = false;
 if (portal_sso_enabled($portalConfig)) {
     try {
@@ -104,7 +105,11 @@ $pageTitle = 'Nutzerverwaltung'; $activePage = 'users'; require __DIR__ . '/inc/
       <?php endif; ?>
     </section>
   <?php endif; ?>
+  <?php if ($portalConfig === null): ?>
   <div class="card p-3 mb-4"><h2 class="h5">Lokalen Nutzer anlegen</h2><form method="post" class="row g-3"><?= csrf_field() ?><input type="hidden" name="action" value="create"><div class="col-md-3"><label class="form-label">Name</label><input class="form-control" name="name" required></div><div class="col-md-3"><label class="form-label">E-Mail</label><input class="form-control" type="email" name="email" required></div><div class="col-md-3"><label class="form-label">Passwort</label><input class="form-control" type="password" name="password" minlength="8" required></div><div class="col-md-2"><label class="form-label">Rolle</label><select class="form-select" name="role"><option value="user">Nutzer</option><option value="admin">Admin</option></select></div><div class="col-md-1 d-flex align-items-end"><button class="btn btn-primary w-100">+</button></div></form></div>
+  <?php else: ?>
+    <p class="small text-body-secondary">Neue Nutzer werden im Produktionsportal unter <strong>Team → Freigegebene Konten</strong> für den Stromplaner freigegeben.</p>
+  <?php endif; ?>
   <div class="card p-3"><h2 class="h5">Lokale Nutzer</h2><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Name</th><th>E-Mail</th><th>Rolle</th><th>Aktiv</th><th>Neues Passwort</th><th></th></tr></thead><tbody><?php foreach ($users as $u): ?><tr><form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="update"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><td><input class="form-control" name="name" value="<?= e($u['name']) ?>"></td><td><input class="form-control" type="email" name="email" value="<?= e($u['email']) ?>"></td><td><select class="form-select" name="role"><option value="user" <?= $u['role']==='user'?'selected':'' ?>>Nutzer</option><option value="admin" <?= $u['role']==='admin'?'selected':'' ?>>Admin</option></select></td><td class="text-center"><input class="form-check-input" type="checkbox" name="active" <?= (int)$u['active'] ? 'checked' : '' ?>></td><td><input class="form-control" type="password" name="password" placeholder="leer lassen"></td><td class="text-end"><button class="btn btn-sm btn-outline-primary">Speichern</button></form><?php if ((int)$u['id'] !== (int)$admin['id']): ?><form method="post" class="d-inline" data-confirm="Nutzer wirklich löschen?" data-confirm-title="Nutzer löschen" data-confirm-button="Löschen"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button class="btn btn-sm btn-outline-danger">Löschen</button></form><?php endif; ?></td></tr><?php endforeach; ?></tbody></table></div></div>
 </main>
 <?php require __DIR__ . '/inc/footer.php'; ?>
