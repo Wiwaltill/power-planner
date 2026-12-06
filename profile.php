@@ -1,10 +1,11 @@
 <?php
 require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
+require_once __DIR__ . '/inc/portal-sso.php';
 $user = require_login();
 $error = '';
 $success = '';
-$portalManaged = $user['portal_identity'] !== null;
+$portalManaged = $user['portal_identity'] !== null || portal_sso_config() !== null;
 if (!$portalManaged && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     try {
@@ -55,7 +56,7 @@ require __DIR__ . '/inc/header.php';
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
       <h1 class="h3 mb-1">Mein Profil</h1>
-      <div class="small-muted"><?= $portalManaged ? 'Dieses Konto wird im Produktionsportal verwaltet.' : 'E-Mail-Adresse und Passwort für deinen Zugang ändern.' ?></div>
+      <div class="small-muted"><?= $portalManaged ? 'Die Profilverwaltung ist bei gekoppeltem SSO schreibgeschützt.' : 'E-Mail-Adresse und Passwort für deinen Zugang ändern.' ?></div>
     </div>
   </div>
   <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
