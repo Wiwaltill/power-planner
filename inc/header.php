@@ -4,7 +4,7 @@ require_once __DIR__ . '/helpers.php';
 $pageTitle = $pageTitle ?? APP_NAME;
 $activePage = $activePage ?? '';
 $user = current_user();
-$companyLogo = setting_get('company_logo');
+$portalBranding = portal_branding();
 function nav_active(string $page, string $active): string { return $page === $active ? ' active' : ''; }
 $basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
 if ($basePath === '') { $basePath = ''; }
@@ -25,6 +25,10 @@ function app_asset_url(string $path = ''): string {
     }
     return $url;
 }
+$localLogo = $portalBranding ? '' : setting_get('company_logo');
+$companyLogoUrl = $portalBranding
+    ? ($portalBranding['has_logo'] ? app_url('portal-logo') : '')
+    : ($localLogo ? app_url($localLogo) : '');
 ?>
 <!doctype html>
 <html lang="de">
@@ -38,10 +42,10 @@ function app_asset_url(string $path = ''): string {
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 </head>
-<body class="d-flex flex-column min-vh-100">
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+<body class="d-flex flex-column min-vh-100<?= $portalBranding ? ' portal-branded' : '' ?>"<?php if ($portalBranding): ?> style="--portal-primary:<?= e($portalBranding['primary_color']) ?>;--portal-primary-ink:<?= e($portalBranding['primary_ink']) ?>;--portal-header:<?= e($portalBranding['header_color']) ?>;--portal-header-ink:<?= e($portalBranding['header_ink']) ?>"<?php endif; ?>>
+<nav class="navbar navbar-expand-lg <?= $portalBranding ? 'portal-navbar' : 'navbar-dark bg-dark' ?>">
   <div class="container">
-    <a class="navbar-brand d-flex align-items-center gap-2" href="<?= e(app_url('projects')) ?>"><?php if ($companyLogo): ?><img class="header-logo" src="<?= e(app_url($companyLogo)) ?>" alt="Firmenlogo"><?php endif; ?><span>⚡ <?= e(APP_NAME) ?></span></a>
+    <a class="navbar-brand d-flex align-items-center gap-2" href="<?= e(app_url('projects')) ?>"><?php if ($companyLogoUrl): ?><img class="header-logo" src="<?= e($companyLogoUrl) ?>" alt="Firmenlogo"><?php endif; ?><span>⚡ <?= e(APP_NAME) ?></span></a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="nav">
       <ul class="navbar-nav ms-auto">

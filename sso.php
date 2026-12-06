@@ -21,20 +21,8 @@ if (current_user()) {
 }
 
 try {
-    $sso = require PORTAL_SSO_CONFIG;
-    if (!is_array($sso) || ($sso['app'] ?? null) !== 'stromplaner'
-        || !is_string($sso['portal_path'] ?? null) || !str_starts_with($sso['portal_path'], '/')
-        || !is_array($sso['accounts'] ?? null)) {
-        throw new RuntimeException('Ungültige Portal-Konfiguration.');
-    }
-
-    $portal = rtrim($sso['portal_path'], '/');
-    if (!is_readable($portal . '/src/local.php') || !is_readable($portal . '/config.local.php')
-        || !is_file($portal . '/portal.sqlite')) {
-        throw new RuntimeException('Die private Portalinstallation ist nicht verfügbar.');
-    }
-
-    require_once $portal . '/src/local.php';
+    $sso = portal_sso_config();
+    require_once $sso['portal_path'] . '/src/local.php';
     if (isset($_GET['error']) || (isset($_GET['code']) !== isset($_GET['state']))) {
         throw new DomainException('Die Portalanmeldung konnte nicht bestätigt werden. Bitte starte sie erneut.');
     }

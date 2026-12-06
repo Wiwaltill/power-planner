@@ -49,7 +49,7 @@ location ^~ /backups/ { deny all; }
 
 ## Optionale Anmeldung über das Produktionsportal
 
-Standardmäßig melden sich Benutzer mit E-Mail-Adresse und Stromplaner-Passwort an. Mit einer eingerichteten Verbindung zum [Produktionsportal](https://github.com/Wiwaltill/sso) erscheint zusätzlich der Button **Mit dem Produktionsportal anmelden**.
+Standardmäßig melden sich Benutzer mit E-Mail-Adresse und Stromplaner-Passwort an. Nach der Aktivierung unter **Einstellungen → Single Sign-on** und mit einer eingerichteten Verbindung zum [Produktionsportal](https://github.com/Wiwaltill/sso) erscheint zusätzlich der Button **Mit dem Produktionsportal anmelden**.
 
 1. Im Portal als technische Rücksprungadresse des Stromplaners die öffentliche HTTPS-Adresse mit `/sso` hinterlegen, zum Beispiel `https://stromplaner.example.org/sso`. Bei einem Unterordner muss dieser in der Adresse enthalten sein.
 2. `config/portal-sso.example.php` in eine private Datei außerhalb des Webroots kopieren. In `portal_path` den absoluten Pfad zum Portalverzeichnis oberhalb von `public/` eintragen. Beide Anwendungen müssen auf demselben Webspace laufen. PHP braucht Zugriff auf den privaten Portalcode und Schreibzugriff auf die Portal-SQLite.
@@ -60,7 +60,11 @@ Standardmäßig melden sich Benutzer mit E-Mail-Adresse und Stromplaner-Passwort
 define('PORTAL_SSO_CONFIG', '/privater/pfad/stromplaner-sso.php');
 ```
 
-Der Stromplaner verwendet die bestehende Apache-Rewrite-Regel für den Einstieg über `/sso`. Bei Nginx muss die Route auf `sso.php` zeigen. Der lokale Login bleibt auch bei aktiviertem Portal-Login verfügbar. Beide Anwendungen verwalten ihre Sitzungen und Abmeldungen separat.
+5. Im Stromplaner als Administrator **Einstellungen → Single Sign-on** öffnen, die Anmeldung über das Produktionsportal aktivieren und speichern.
+
+Bei aktiviertem SSO übernimmt der Stromplaner Hauptfarbe, Headerfarbe und Firmenlogo aus dem Produktionsportal. Änderungen des Portal-Designs werden beim nächsten Seitenaufruf sichtbar. Das Portal-Logo erscheint auch im PDF-Druck. Wird SSO ausgeschaltet oder ist das Portal-Design nicht erreichbar, verwendet der Stromplaner sein lokales Design.
+
+Der Stromplaner verwendet die bestehende Apache-Rewrite-Regel für den Einstieg über `/sso` und das Logo über `/portal-logo`. Bei Nginx müssen die Routen auf `sso.php` und `portal-logo.php` zeigen. Der lokale Login bleibt auch bei aktiviertem Portal-Login verfügbar. Beide Anwendungen verwalten ihre Sitzungen und Abmeldungen separat.
 
 ## Ziel
 

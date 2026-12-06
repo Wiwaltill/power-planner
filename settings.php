@@ -9,6 +9,25 @@ $error = $_SESSION['flash_error'] ?? '';
 unset($_SESSION['flash_message'], $_SESSION['flash_error']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
+    if ($action === 'save_portal_sso') {
+        $enabled = isset($_POST['portal_sso_enabled']);
+        if ($enabled && !portal_sso_available()) {
+            $_SESSION['flash_error'] = 'SSO benötigt HTTPS und eine gültige private Portal-Konfiguration.';
+        } else {
+            try {
+                if ($enabled) {
+                    portal_sso_database(portal_sso_config())->query('SELECT id FROM users LIMIT 1');
+                }
+                setting_set('portal_sso_enabled', $enabled ? '1' : '0');
+                $_SESSION['flash_message'] = $enabled ? 'SSO wurde aktiviert.' : 'SSO wurde deaktiviert.';
+            } catch (Throwable $exception) {
+                error_log('Stromplaner SSO-Einstellung: ' . get_class($exception));
+                $_SESSION['flash_error'] = 'Die SSO-Einstellung konnte nicht gespeichert werden. Bitte prüfe die Portal-Verbindung.';
+            }
+        }
+        header('Location: settings#sso', true, 303);
+        exit;
+    }
     if ($action === 'upload_logo') {
         try {
             if (empty($_FILES['company_logo']['name'])) {
@@ -29,6 +48,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $currentLogo = setting_get('company_logo');
+$ssoRequested = portal_sso_requested();
+$ssoAvailable = portal_sso_available();
 $pageTitle = 'Einstellungen';
 $activePage = 'settings';
 $pageScript = 'assets/js/settings.js';
@@ -38,33 +59,61 @@ require __DIR__ . '/inc/header.php';
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
       <h1 class="h3 mb-1">Einstellungen</h1>
-      <div class="small-muted">Marken, Kategorien, Anschlüsse, Projekt-Tags und Firmenlogo verwalten.</div>
+      <div class="small-muted">Anmeldung, Firmenlogo und Stammdaten verwalten.</div>
     </div>
   </div>
   <?php if ($message): ?><div class="alert alert-success"><?= e($message) ?></div><?php endif; ?>
   <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
   <div class="row g-4">
+    <div class="col-12" id="sso">
+      <div class="card p-4">
+        <h2 class="h4">Single Sign-on</h2>
+        <p class="small text-muted">Das Produktionsportal ergänzt den Passwort-Login und liefert die Hauptfarbe, Headerfarbe und das Firmenlogo.</p>
+        <?php if (!$ssoAvailable): ?>
+          <div class="alert alert-warning">Für SSO benötigt der Stromplaner HTTPS und eine gültige private Portal-Konfiguration. <a href="https://github.com/Wiwaltill/power-planner#optionale-anmeldung-%C3%BCber-das-produktionsportal" class="alert-link">Einrichtung ansehen</a></div>
+        <?php elseif ($ssoRequested && !$portalBranding): ?>
+          <div class="alert alert-warning">Das Design des Produktionsportals konnte derzeit nicht geladen werden.</div>
+        <?php endif; ?>
+        <form method="post" class="d-flex flex-wrap align-items-center gap-3"><?= csrf_field() ?>
+          <input type="hidden" name="action" value="save_portal_sso">
+          <div class="form-check form-switch">
+            <input class="form-check-input" role="switch" type="checkbox" name="portal_sso_enabled" id="portalSsoEnabled" <?= $ssoRequested ? 'checked' : '' ?>>
+            <label class="form-check-label" for="portalSsoEnabled">Anmeldung über das Produktionsportal aktivieren</label>
+          </div>
+          <button type="submit" class="btn btn-primary">Speichern</button>
+        </form>
+      </div>
+    </div>
     <div class="col-12">
       <div class="card p-4">
         <h2 class="h4">Firmenlogo</h2>
-        <p class="small text-muted mb-3">Dieses Logo wird zentral gespeichert und im PDF-Export angezeigt.</p>
-        <?php if ($currentLogo): ?>
-          <div class="mb-3">
-            <img src="<?= e(app_url($currentLogo)) ?>" alt="Firmenlogo" style="max-height:32px;max-width:260px" class="border rounded p-2 bg-white">
-          </div>
+        <?php if ($portalBranding): ?>
+          <p class="small text-muted mb-3">Das Firmenlogo für Header und PDF-Druck wird im Produktionsportal verwaltet.</p>
+          <?php if ($companyLogoUrl): ?>
+            <img src="<?= e($companyLogoUrl) ?>" alt="Firmenlogo" class="header-logo">
+          <?php else: ?>
+            <p class="text-muted mb-0">Im Produktionsportal ist kein Firmenlogo hinterlegt.</p>
+          <?php endif; ?>
         <?php else: ?>
-          <p class="text-muted">Noch kein Firmenlogo hinterlegt.</p>
-        <?php endif; ?>
-        <form method="post" enctype="multipart/form-data" class="row g-3 align-items-end"><?= csrf_field() ?>
-          <input type="hidden" name="action" value="upload_logo">
-          <div class="col-lg-8"><label class="form-label">Logo hochladen</label><input type="file" name="company_logo" class="form-control" accept="image/png,image/jpeg,image/gif,image/webp" required></div>
-          <div class="col-lg-4"><button class="btn btn-primary w-100">Logo speichern</button></div>
-        </form>
-        <?php if ($currentLogo): ?>
-          <form method="post" class="mt-3"><?= csrf_field() ?>
-            <input type="hidden" name="action" value="delete_logo">
-            <button class="btn btn-outline-danger btn-sm" type="submit">Logo entfernen</button>
+          <p class="small text-muted mb-3">Dieses Logo wird zentral gespeichert und im PDF-Export angezeigt.</p>
+          <?php if ($currentLogo): ?>
+            <div class="mb-3">
+              <img src="<?= e(app_url($currentLogo)) ?>" alt="Firmenlogo" style="max-height:32px;max-width:260px" class="border rounded p-2 bg-white">
+            </div>
+          <?php else: ?>
+            <p class="text-muted">Noch kein Firmenlogo hinterlegt.</p>
+          <?php endif; ?>
+          <form method="post" enctype="multipart/form-data" class="row g-3 align-items-end"><?= csrf_field() ?>
+            <input type="hidden" name="action" value="upload_logo">
+            <div class="col-lg-8"><label class="form-label">Logo hochladen</label><input type="file" name="company_logo" class="form-control" accept="image/png,image/jpeg,image/gif,image/webp" required></div>
+            <div class="col-lg-4"><button class="btn btn-primary w-100">Logo speichern</button></div>
           </form>
+          <?php if ($currentLogo): ?>
+            <form method="post" class="mt-3"><?= csrf_field() ?>
+              <input type="hidden" name="action" value="delete_logo">
+              <button class="btn btn-outline-danger btn-sm" type="submit">Logo entfernen</button>
+            </form>
+          <?php endif; ?>
         <?php endif; ?>
       </div>
     </div>
