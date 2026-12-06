@@ -16,7 +16,6 @@ Power Planner ist eine webbasierte Anwendung zur Planung und Dokumentation von S
 * Projektstatus und Tags
 * Backup & Wiederherstellung
 * GitHub-Updater
-* Docker-Unterstützung
 
 ## Systemanforderungen
 
@@ -24,27 +23,12 @@ Power Planner ist eine webbasierte Anwendung zur Planung und Dokumentation von S
 * MySQL / MariaDB
 * Apache oder Nginx
 
-Alternativ:
-
-* Docker
-* Docker Compose
-
 ## Installation
-
-### Klassisch
 
 1. Dateien auf den Webserver hochladen
 2. Datenbank anlegen
 3. Installer aufrufen
 4. Administrator erstellen
-
-### Docker
-
-```bash
-docker compose up -d
-```
-
-Anschließend den Installer im Browser aufrufen.
 
 ## Ziel
 
