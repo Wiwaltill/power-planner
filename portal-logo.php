@@ -9,11 +9,13 @@ header("Content-Security-Policy: default-src 'none'; sandbox");
 
 if (portal_sso_enabled()) {
     try {
-        $db = portal_sso_database(portal_sso_config());
-        $logo = $db->query('SELECT logo, logo_type FROM portal_design WHERE id = 1')->fetch(PDO::FETCH_ASSOC);
-        if (!empty($logo['logo']) && in_array($logo['logo_type'], ['image/png', 'image/jpeg', 'image/webp'], true)) {
-            header('Content-Type: ' . $logo['logo_type']);
-            echo $logo['logo'];
+        $logo = portal_sso_request(portal_sso_config(), 'logo');
+        $bytes = base64_decode($logo['content'] ?? '', true);
+        $type = $logo['type'] ?? null;
+        if ($bytes && in_array($type, ['image/png', 'image/jpeg', 'image/webp'], true)
+            && (@getimagesizefromstring($bytes)['mime'] ?? null) === $type) {
+            header('Content-Type: ' . $type);
+            echo $bytes;
             exit;
         }
     } catch (Throwable $exception) {

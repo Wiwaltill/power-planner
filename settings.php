@@ -15,20 +15,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!request_uses_https()) throw new DomainException('Bitte die Einstellungen über HTTPS aufrufen.');
             $config = portal_sso_config();
             if ($action === 'save_portal_connection') {
+                $host = $_SERVER['HTTP_HOST'] ?? '';
+                $base = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/settings.php'), '/');
                 $next = portal_sso_verify_connection(
                     trim((string)($_POST['portal_url'] ?? '')),
-                    trim((string)($_POST['portal_path'] ?? ''))
+                    trim((string)($_POST['portal_key'] ?? '')),
+                    'https://' . $host . $base . '/sso'
                 );
-                if ($config && $config['portal_path'] === $next['portal_path']
-                    && (!isset($config['portal_url']) || $config['portal_url'] === $next['portal_url'])) {
+                if ($config && $config['portal_url'] === $next['portal_url']) {
                     $next['accounts'] = $config['accounts'];
-                } elseif (portal_sso_requested()) {
-                    throw new DomainException('Bitte SSO ausschalten, bevor du zu einer anderen Portal-Verbindung wechselst.');
+                } else {
+                    setting_set('portal_sso_enabled', '0');
                 }
                 $config = $next;
-                $_SESSION['flash_message'] = 'Zugriff auf die Portal-Datenbank geprüft. Verbindung gespeichert.';
+                $_SESSION['flash_message'] = 'HTTPS-Verbindung zum Produktionsportal geprüft und gespeichert.';
             } else {
-                if (!isset($config['portal_url'])) throw new DomainException('Bitte zuerst die Portal-Verbindung speichern.');
+                if (!$config) throw new DomainException('Bitte zuerst die Portal-Verbindung speichern.');
                 $portalPeople = portal_sso_people($config);
                 $localIds = array_map('intval', db()->query('SELECT id FROM users WHERE active = 1')->fetchAll(PDO::FETCH_COLUMN));
                 $accounts = [];
@@ -54,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch (Throwable $exception) {
             unset($_SESSION['flash_message']);
             error_log('Stromplaner Portal-Verbindung: ' . get_class($exception));
-            $_SESSION['flash_error'] = 'Die Portal-Verbindung konnte nicht gespeichert werden. Bitte Pfad und SQLite-Zugriff prüfen.';
+            $_SESSION['flash_error'] = 'Die Portal-Verbindung konnte nicht gespeichert werden. Bitte die Portal-Adresse und den Kopplungsschlüssel prüfen.';
         }
         header('Location: settings#sso', true, 303);
         exit;
@@ -62,13 +64,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'save_portal_sso') {
         $enabled = isset($_POST['portal_sso_enabled']);
         if ($enabled && !portal_sso_available()) {
-            $_SESSION['flash_error'] = 'SSO benötigt HTTPS und eine gültige private Portal-Konfiguration.';
+            $_SESSION['flash_error'] = 'Bitte zuerst die HTTPS-Verbindung zum Produktionsportal einrichten.';
         } elseif ($enabled && empty(portal_sso_config()['accounts'])) {
             $_SESSION['flash_error'] = 'Bitte zuerst mindestens ein Konto zuordnen.';
         } else {
             try {
                 if ($enabled) {
-                    portal_sso_database(portal_sso_config())->query('SELECT id FROM users LIMIT 1');
+                    $config = portal_sso_config();
+                    $host = $_SERVER['HTTP_HOST'] ?? '';
+                    $base = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/settings.php'), '/');
+                    portal_sso_verify_connection($config['portal_url'], $config['key'], 'https://' . $host . $base . '/sso');
                 }
                 setting_set('portal_sso_enabled', $enabled ? '1' : '0');
                 $_SESSION['flash_message'] = $enabled ? 'SSO wurde aktiviert.' : 'SSO wurde deaktiviert.';
@@ -133,7 +138,11 @@ require __DIR__ . '/inc/header.php';
         <p class="small text-muted">Das Produktionsportal ergänzt den Passwort-Login und liefert die Hauptfarbe, Headerfarbe und das Firmenlogo.</p>
         <?php if (!request_uses_https()): ?>
           <div class="alert alert-warning">Für die SSO-Einrichtung müssen die Einstellungen über HTTPS aufgerufen werden.</div>
-        <?php elseif ($ssoRequested && !$portalBranding): ?>
+        <?php elseif (!portal_sso_supported()): ?>
+          <div class="alert alert-warning">Für SSO werden PHP ab 8.2 und die Erweiterung cURL benötigt.</div>
+        <?php elseif ($ssoRequested && !$ssoConfig): ?>
+          <div class="alert alert-warning">Bitte die bisherige SSO-Verbindung mit einem Kopplungsschlüssel neu einrichten.</div>
+        <?php elseif ($ssoRequested && $ssoConfig && !$portalBranding): ?>
           <div class="alert alert-warning">Das Design des Produktionsportals konnte derzeit nicht geladen werden.</div>
         <?php endif; ?>
         <form method="post" class="row g-3 mb-4"><?= csrf_field() ?>
@@ -143,11 +152,11 @@ require __DIR__ . '/inc/header.php';
             <input id="portalUrl" name="portal_url" type="url" required class="form-control" value="<?= e($ssoConfig['portal_url'] ?? '') ?>" placeholder="https://portal.example.org/index.php">
           </div>
           <div class="col-md-6">
-            <label class="form-label" for="portalPath">Privater Portalordner auf dem Webspace</label>
-            <input id="portalPath" name="portal_path" required class="form-control" value="<?= e($ssoConfig['portal_path'] ?? '') ?>" placeholder="/pfad/zum/produktionsportal">
+            <label class="form-label" for="portalKey">Kopplungsschlüssel</label>
+            <input id="portalKey" name="portal_key" type="password" required autocomplete="off" class="form-control" placeholder="Schlüssel aus dem Produktionsportal">
           </div>
           <div class="col-12">
-            <p class="form-text mt-0">Im Portal muss diese Rücksprungadresse hinterlegt sein <code><?= e(app_full_url('sso')) ?></code></p>
+            <p class="form-text mt-0">Im Produktionsportal unter System → Dienste → Stromplaner diese Rücksprungadresse speichern und dort den Schlüssel erzeugen <code><?= e(app_full_url('sso')) ?></code></p>
             <button type="submit" class="btn btn-outline-primary">Verbindung prüfen und speichern</button>
           </div>
         </form>

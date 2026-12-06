@@ -1,48 +1,27 @@
 <?php
 declare(strict_types=1);
 
-function portal_sso_verify_connection(string $url, string $path): array
+function portal_sso_verify_connection(string $url, string $key, string $callback): array
 {
-    $parts = parse_url($url);
-    if (!filter_var($url, FILTER_VALIDATE_URL) || ($parts['scheme'] ?? '') !== 'https'
-        || isset($parts['user']) || isset($parts['fragment']) || isset($parts['query'])
-        || str_contains($url, '\\')) {
-        throw new DomainException('Bitte die HTTPS-Adresse des Produktionsportals ohne Parameter eingeben.');
+    if (!preg_match('/\A[0-9a-f]{64}\z/', $key)) {
+        throw new DomainException('Bitte den Kopplungsschlüssel aus dem Produktionsportal eingeben.');
     }
 
-    $root = str_starts_with($path, '/') ? realpath($path) : false;
-    $webroot = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
-    if (!$root || empty($_SERVER['DOCUMENT_ROOT']) || !$webroot || $root === $webroot
-        || str_starts_with($root, rtrim($webroot, '/') . '/')) {
-        throw new DomainException('Bitte den absoluten, privaten Portalordner außerhalb des Webroots angeben.');
-    }
-
-    $config = ['portal_url' => $url, 'portal_path' => $root, 'accounts' => []];
-    $pdo = portal_sso_database($config);
-    // Check access to both tables and the write permission needed to redeem a grant.
-    if (version_compare((string)$pdo->query('SELECT sqlite_version()')->fetchColumn(), '3.35', '<')) {
-        throw new DomainException('Für SSO wird SQLite ab Version 3.35 benötigt.');
-    }
-    $pdo->query('SELECT id, username, active, stromplaner FROM users LIMIT 1');
-    $pdo->beginTransaction();
-    try {
-        $pdo->exec('DELETE FROM grants WHERE 0');
-    } finally {
-        $pdo->rollBack();
+    $config = ['portal_url' => $url, 'key' => $key, 'accounts' => []];
+    if ((portal_sso_request($config, 'connection')['callback'] ?? null) !== $callback) {
+        throw new DomainException('Die Rücksprungadresse im Produktionsportal stimmt nicht mit dem Stromplaner überein.');
     }
     return $config;
 }
 
 function portal_sso_people(array $config): array
 {
-    return portal_sso_database($config)->query(
-        'SELECT id, username FROM users WHERE active = 1 AND stromplaner = 1 ORDER BY username'
-    )->fetchAll(PDO::FETCH_ASSOC);
+    return portal_sso_request($config, 'accounts')['accounts'] ?? [];
 }
 
 function portal_sso_web_user(array $config): int
 {
-    $connection = hash('sha256', $config['portal_url'] . "\0" . $config['portal_path']);
+    $connection = hash('sha256', $config['portal_url'] . "\0" . $config['key']);
     if (!isset($_GET['code'], $_GET['state'])) {
         $state = bin2hex(random_bytes(32));
         $verifier = bin2hex(random_bytes(32));
@@ -62,14 +41,8 @@ function portal_sso_web_user(array $config): int
         throw new DomainException('Die Anmeldung ist abgelaufen. Bitte starte sie erneut.');
     }
 
-    $pdo = portal_sso_database($config);
-    $stmt = $pdo->prepare("DELETE FROM grants WHERE code = ? AND app = 'stromplaner' AND challenge = ? AND expires > ? RETURNING user_id");
-    $stmt->execute([hash('sha256', $code), hash('sha256', $pending[1]), time()]);
-    $subject = $stmt->fetchColumn();
-    $stmt->closeCursor();
-    $stmt = $pdo->prepare('SELECT id FROM users WHERE id = ? AND active = 1 AND stromplaner = 1');
-    $stmt->execute([$subject]);
-    $id = $stmt->fetchColumn();
+    $grant = portal_sso_request($config, 'redeem', ['code' => $code, 'verifier' => $pending[1]]);
+    $id = $grant['subject'] ?? null;
     $localId = $id ? ($config['accounts'][$id] ?? null) : null;
     if (!is_int($localId) || $localId < 1) {
         throw new DomainException('Für dieses Portal-Konto ist kein lokaler Stromplaner-Zugang freigegeben.');

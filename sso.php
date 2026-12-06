@@ -27,14 +27,8 @@ try {
         throw new DomainException('Die Portalanmeldung konnte nicht bestätigt werden. Bitte starte sie erneut.');
     }
 
-    if (isset($sso['portal_url'])) {
-        $userId = portal_sso_web_user($sso);
-        $destination = portal_sso_web_destination();
-    } else {
-        require_once $sso['portal_path'] . '/src/local.php';
-        $userId = ProductionPortal\linkedUserId($sso);
-        $destination = ProductionPortal\takeReturnPath($sso) ?? 'projects';
-    }
+    $userId = portal_sso_web_user($sso);
+    $destination = portal_sso_web_destination();
     $stmt = db()->prepare('SELECT id FROM users WHERE id = ? AND active = 1');
     $stmt->execute([$userId]);
     if (!$stmt->fetchColumn()) {
