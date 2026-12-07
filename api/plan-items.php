@@ -16,6 +16,9 @@ if ($method === 'GET') {
     json_response($stmt->fetchAll());
 }
 
+require_once __DIR__ . '/../inc/plan-history.php';
+if (!in_array($method, ['POST', 'PATCH', 'DELETE'], true)) json_response(['error' => 'Methode nicht erlaubt.'], 405);
+plan_change_begin($projectId, $user);
 $data = request_json();
 
 if ($method === 'POST') {
@@ -50,7 +53,9 @@ if ($method === 'POST') {
         max(1, (int)($data['voltage_v'] ?? ($device['voltage_v'] ?? 230))),
         trim((string)($data['remarks'] ?? ''))
     ]);
-    json_response(['ok' => true, 'id' => (int)$pdo->lastInsertId()]);
+    $createdId = (int)$pdo->lastInsertId();
+    plan_change_commit($projectId, $user, 'Position hinzugefügt: ' . $name);
+    json_response(['ok' => true, 'id' => $createdId]);
 }
 
 if ($method === 'PATCH') {
@@ -74,22 +79,25 @@ if ($method === 'PATCH') {
         $fields[] = "$field = ?";
         $values[] = $value;
     }
-    if (!$fields) json_response(['ok' => true]);
+    if (!$fields) { $pdo->rollBack(); json_response(['ok' => true]); }
     $values[] = $id;
     $values[] = $projectId;
     $stmt = $pdo->prepare('UPDATE plan_items SET ' . implode(', ', $fields) . ' WHERE id = ? AND project_id = ?');
     $stmt->execute($values);
+    plan_change_commit($projectId, $user, 'Planposition geändert');
     json_response(['ok' => true]);
 }
 
 if ($method === 'DELETE') {
     if (isset($_GET['all'])) {
         $pdo->prepare('DELETE FROM plan_items WHERE project_id = ?')->execute([$projectId]);
+        plan_change_commit($projectId, $user, 'Plan geleert');
         json_response(['ok' => true]);
     }
     $id = (int)($_GET['id'] ?? 0);
     if ($id <= 0) json_response(['error' => 'ID fehlt.'], 422);
     $pdo->prepare('DELETE FROM plan_items WHERE id = ? AND project_id = ?')->execute([$id, $projectId]);
+    plan_change_commit($projectId, $user, 'Planposition entfernt');
     json_response(['ok' => true]);
 }
 

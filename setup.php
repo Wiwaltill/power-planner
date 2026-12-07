@@ -1,0 +1,74 @@
+<?php
+require_once __DIR__ . '/inc/auth.php';
+require_once __DIR__ . '/inc/helpers.php';
+require_once __DIR__ . '/inc/plan-history.php';
+$user = require_login();
+$projectId = (int)($_GET['id'] ?? 0);
+$project = user_project($projectId, (int)$user['id']);
+if (!$project) { http_response_code(404); exit('Projekt nicht gefunden.'); }
+$error = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    try {
+        plan_lock($projectId);
+        $project = user_project($projectId, (int)$user['id']);
+        if (!$project || !project_can_edit($project)) throw new RuntimeException('Keine Bearbeitungsrechte.');
+        $stmt = db()->prepare('SELECT * FROM plan_items WHERE project_id = ? AND id = ?');
+        $stmt->execute([$projectId, (int)($_POST['item_id'] ?? 0)]);
+        $item = $stmt->fetch();
+        if (!$item) throw new RuntimeException('Position wurde entfernt. Bitte neu laden.');
+        $stmt = db()->prepare('SELECT * FROM circuits WHERE project_id = ? AND id = ?');
+        $stmt->execute([$projectId, $item['circuit_id']]);
+        $signature = plan_item_signature($item, $stmt->fetch());
+        if (!hash_equals($signature, (string)($_POST['signature'] ?? ''))) throw new RuntimeException('Die Position wurde inzwischen geändert. Bitte erneut prüfen.');
+        if (($_POST['checked'] ?? '') === '1') {
+            db()->prepare('INSERT INTO plan_setup_checks (item_id, signature, actor_name) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE signature = VALUES(signature), actor_name = VALUES(actor_name), checked_at = CURRENT_TIMESTAMP')->execute([$item['id'], $signature, $user['name']]);
+        } else {
+            db()->prepare('DELETE FROM plan_setup_checks WHERE item_id = ?')->execute([$item['id']]);
+        }
+        db()->commit();
+        header('Location: setup?id=' . $projectId . '#item-' . $item['id']); exit;
+    } catch (Throwable $exception) {
+        if (db()->inTransaction()) db()->rollBack();
+        $error = $exception instanceof RuntimeException && !($exception instanceof PDOException) ? $exception->getMessage() : 'Aufbaustatus konnte nicht gespeichert werden.';
+    }
+}
+// Read the plan and its checkmarks from one consistent database snapshot.
+db()->beginTransaction();
+$snapshot = plan_snapshot($projectId);
+$label = plan_label($projectId);
+$stmt = db()->prepare('SELECT sc.* FROM plan_setup_checks sc JOIN plan_items i ON i.id = sc.item_id WHERE i.project_id = ?');
+$stmt->execute([$projectId]); $checks = array_column($stmt->fetchAll(), null, 'item_id');
+db()->commit();
+$done = 0;
+foreach ($snapshot['circuits'] as $circuit) foreach ($snapshot['items'] as $item) {
+    if ((int)$item['circuit_id'] === (int)$circuit['id'] && ($checks[$item['id']]['signature'] ?? '') === plan_item_signature($item, $circuit)) $done++;
+}
+$pageTitle = 'Aufbau · ' . $project['name']; $activePage = 'projects';
+require __DIR__ . '/inc/header.php';
+?>
+<main class="container py-3 flex-grow-1 setup-workspace">
+  <div class="d-flex gap-2 flex-wrap mb-3"><a class="btn btn-outline-secondary" href="<?= e(app_url('project?id=' . $projectId)) ?>">Zur Planung</a><a class="btn btn-outline-primary" href="<?= e(app_url('setup?id=' . $projectId)) ?>">Aktualisieren</a></div>
+  <h1 class="h3">Aufbau · <?= e($snapshot['project']['name']) ?></h1>
+  <p><?= e($label) ?></p>
+  <div class="alert alert-info"><strong><?= $done ?> / <?= count($snapshot['items']) ?> Positionen aufgebaut</strong><br>Häkchen gelten für die gesamte Anzahl einer Position und sind für das Team sichtbar. Geänderte Positionen müssen erneut geprüft werden.</div>
+  <?php if ($error): ?><div class="alert alert-danger" role="alert"><?= e($error) ?></div><?php endif; ?>
+  <?php if (!project_can_edit($project)): ?><p class="text-body-secondary">Nur Ansicht – zum Abhaken sind Bearbeitungsrechte erforderlich.</p><?php endif; ?>
+  <?php foreach ($snapshot['circuits'] as $circuit): ?><section class="mb-4">
+    <h2 class="h4 p-3 rounded bg-body-secondary"><?= e($circuit['name']) ?> <span class="badge text-bg-dark"><?= e($circuit['amp_limit']) ?> A / Phase</span></h2>
+    <?php foreach (['L1', 'L2', 'L3'] as $phase):
+      $items = array_filter($snapshot['items'], fn($i) => (int)$i['circuit_id'] === (int)$circuit['id'] && $i['phase'] === $phase);
+      $amps = array_sum(array_map(fn($i) => (float)$i['power_w'] * (int)$i['quantity'] / max(1, (int)$i['voltage_v']), $items)); ?>
+      <h3 class="h5 mt-3"><?= e($phase) ?> · <span class="<?= $amps > (float)$circuit['amp_limit'] ? 'text-danger' : '' ?>"><?= e(number_format($amps, 2, ',', '.')) ?> A</span></h3>
+      <?php if (!$items): ?><p class="text-body-secondary">Keine Geräte</p><?php endif; ?>
+      <?php foreach ($items as $item): $signature = plan_item_signature($item, $circuit); $check = $checks[$item['id']] ?? null; $checked = $check && hash_equals($signature, $check['signature']); ?>
+      <article id="item-<?= (int)$item['id'] ?>" class="card p-3 mb-3 <?= $checked ? 'border-success' : '' ?>" style="scroll-margin-top:5rem">
+        <h4 class="h5"><?= (int)$item['quantity'] ?> × <?= e($item['name']) ?></h4>
+        <p class="mb-2"><?= e($item['brand']) ?> · <?= (int)$item['power_w'] ?> W / Gerät · <?= (int)$item['voltage_v'] ?> V</p>
+        <?php if ($item['remarks']): ?><p class="fw-semibold"><?= e($item['remarks']) ?></p><?php endif; ?>
+        <?php if ($checked): ?><p class="text-success mb-2">Aufgebaut · <?= e($check['actor_name']) ?> · <?= e($check['checked_at']) ?></p><?php endif; ?>
+        <?php if (project_can_edit($project)): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="item_id" value="<?= (int)$item['id'] ?>"><input type="hidden" name="signature" value="<?= e($signature) ?>"><button class="btn <?= $checked ? 'btn-outline-success' : 'btn-primary' ?> w-100 py-3" name="checked" value="<?= $checked ? '0' : '1' ?>" aria-pressed="<?= $checked ? 'true' : 'false' ?>"><?= $checked ? '✓ Aufgebaut – Häkchen entfernen' : 'Als aufgebaut markieren' ?></button></form><?php endif; ?>
+      </article><?php endforeach; ?>
+    <?php endforeach; ?>
+  </section><?php endforeach; ?>
+</main>
+<?php require __DIR__ . '/inc/footer.php'; ?>

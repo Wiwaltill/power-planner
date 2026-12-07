@@ -14,6 +14,9 @@ Power Planner ist eine webbasierte Anwendung zur Planung und Dokumentation von S
 * QR-Codes für Web-Freigaben
 * Rollen- und Benutzerverwaltung
 * Projektstatus und Tags
+* Mobile Aufbauansicht mit gemeinsamen Häkchen pro Planposition
+* Änderungsverlauf mit gespeicherten Planständen und Wiederherstellung
+* Planprüfung und Freigabe einzelner Planstände
 * Backup & Wiederherstellung
 * GitHub-Updater
 
@@ -66,3 +69,18 @@ Power Planner soll die Planung von Stromverteilungen übersichtlich, nachvollzie
 ## Lizenz
 
 MIT License
+## Aufbau und Planfreigaben
+
+Im Projekt öffnen **Aufbau** und **Planstände** die neuen Ansichten. Die Aufbauansicht zeigt Geräte nach Stromkreis und Phase mit Anzahl, Leistung, Spannung und Bemerkungen. Nutzer mit Bearbeitungsrechten können Positionen für das gesamte Team abhaken. Änderungen an einer Position oder ihrem Stromkreis machen das Häkchen ungültig. Mit **Aktualisieren** wird der aktuelle Teamstand geladen; eine Offline-Nutzung ist nicht vorgesehen.
+
+Planänderungen speichern automatisch einen neuen Entwurf mit Zeitpunkt und Namen des Bearbeiters. Der Verlauf beginnt mit dem Ausgangsstand beim ersten Bearbeiten oder Einreichen nach dem Update; frühere Änderungen können nicht nachträglich rekonstruiert werden. Unter **Planstände** können Bearbeiter den aktuellen Stand zur Prüfung einreichen. Besitzer und Nutzer mit Verwaltungsrechten können ihn freigeben oder zurück zum Entwurf setzen. Der Projektstatus bleibt davon unabhängig. Eine spätere Planänderung erzeugt einen neuen Entwurf, während die frühere Freigabe im Verlauf erhalten bleibt.
+
+Projektverwalter können frühere Planstände als neuen Entwurf übernehmen. Dabei werden Projektname, Kunde, Techniker, Stromkreise und Planpositionen wiederhergestellt und Aufbau-Häkchen zurückgesetzt. Projektstatus, Tags, Zugriffsrechte und Web-Freigaben werden dabei nicht verändert. PDF, Excel, CSV und die öffentliche Ansicht kennzeichnen den aktuellen Planstand. Die öffentliche Ansicht zeigt weiterhin den aktuellen Arbeitsstand, auch wenn dieser noch nicht freigegeben ist. Verlauf, Prüfschritte und Aufbau-Häkchen sind im Anwendungsbackup enthalten.
+
+Die zusätzlichen Tabellen werden bei bestehenden Installationen automatisch angelegt. Bei manuellen Nginx-Routen auch `/setup`, `/plan-history` und `/api/plan-state` auf die entsprechenden PHP-Dateien abbilden.
+
+Die Funktionstests für Planstände laufen mit PHP 8.2+ und `pdo_sqlite`:
+
+```sh
+php tests/plan-history.php
+```

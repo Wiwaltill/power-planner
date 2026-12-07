@@ -14,6 +14,8 @@ function ensure_schema(): void {
     if ($done) return;
     $done = true;
     $pdo = db();
+    require_once __DIR__ . "/plan-schema.php";
+    if (!table_exists($pdo, "plan_setup_checks")) ensure_plan_schema($pdo);
 
     if (!table_exists($pdo, 'user_avatars')) {
         $pdo->exec("CREATE TABLE IF NOT EXISTS user_avatars (

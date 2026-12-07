@@ -16,6 +16,9 @@ if ($method === 'GET') {
     json_response($stmt->fetchAll());
 }
 
+require_once __DIR__ . '/../inc/plan-history.php';
+if (!in_array($method, ['POST', 'PATCH', 'DELETE'], true)) json_response(['error' => 'Methode nicht erlaubt.'], 405);
+plan_change_begin($projectId, $user);
 $data = request_json();
 
 if ($method === 'POST') {
@@ -24,7 +27,9 @@ if ($method === 'POST') {
     if ($name === '') json_response(['error' => 'Name fehlt.'], 422);
     $stmt = $pdo->prepare('INSERT INTO circuits (project_id, name, amp_limit) VALUES (?, ?, ?)');
     $stmt->execute([$projectId, $name, $ampLimit > 0 ? $ampLimit : 16]);
-    json_response(['ok' => true, 'id' => (int)$pdo->lastInsertId()]);
+    $createdId = (int)$pdo->lastInsertId();
+    plan_change_commit($projectId, $user, 'Stromkreis hinzugefügt: ' . $name);
+    json_response(['ok' => true, 'id' => $createdId]);
 }
 
 if ($method === 'DELETE') {
@@ -35,6 +40,7 @@ if ($method === 'DELETE') {
     if ((int)$stmt->fetchColumn() <= 1) json_response(['error' => 'Der letzte Stromkreis kann nicht gelöscht werden.'], 422);
     $stmt = $pdo->prepare('DELETE FROM circuits WHERE id = ? AND project_id = ?');
     $stmt->execute([$id, $projectId]);
+    plan_change_commit($projectId, $user, 'Stromkreis entfernt');
     json_response(['ok' => true]);
 }
 

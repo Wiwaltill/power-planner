@@ -17,6 +17,9 @@ $backupTables = [
     'project_shares',
     'circuits',
     'plan_items',
+    'plan_revisions',
+    'plan_revision_events',
+    'plan_setup_checks',
     'app_settings',
     'schema_migrations',
 ];
