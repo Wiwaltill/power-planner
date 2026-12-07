@@ -3,7 +3,7 @@ $async = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && str_contains($_SERVER[
 if ($async) define('APP_JSON_API', true);
 require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
-require_once __DIR__ . '/inc/plan-history.php';
+require_once __DIR__ . '/inc/plan-setup.php';
 if ($async && !current_user()) json_response(['error' => 'Bitte erneut anmelden und die Seite neu laden.'], 401);
 $user = require_login();
 $projectId = (int)($_GET['id'] ?? 0);
@@ -46,7 +46,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Read the plan and its checkmarks from one consistent database snapshot.
 db()->beginTransaction();
 $snapshot = plan_snapshot($projectId);
-$label = plan_label($projectId);
 $stmt = db()->prepare('SELECT sc.* FROM plan_setup_checks sc JOIN plan_items i ON i.id = sc.item_id WHERE i.project_id = ?');
 $stmt->execute([$projectId]); $checks = array_column($stmt->fetchAll(), null, 'item_id');
 db()->commit();
@@ -60,7 +59,6 @@ require __DIR__ . '/inc/header.php';
 <main class="container py-3 flex-grow-1 setup-workspace">
   <div class="d-flex gap-2 flex-wrap mb-3"><a class="btn btn-outline-secondary" href="<?= e(app_url('project?id=' . $projectId)) ?>">Zur Planung</a><a class="btn btn-outline-primary" href="<?= e(app_url('setup?id=' . $projectId)) ?>">Aktualisieren</a></div>
   <h1 class="h3">Aufbau · <?= e($snapshot['project']['name']) ?></h1>
-  <p><?= e($label) ?></p>
   <div class="alert alert-info"><strong aria-live="polite"><span id="setupDone"><?= $done ?></span> / <?= count($snapshot['items']) ?> Positionen aufgebaut</strong><br>Häkchen gelten für die gesamte Anzahl einer Position und sind für das Team sichtbar. Geänderte Positionen müssen erneut geprüft werden.</div>
   <?php if ($error): ?><div class="alert alert-danger" role="alert"><?= e($error) ?></div><?php endif; ?>
   <?php if (!project_can_edit($project)): ?><p class="text-body-secondary">Nur Ansicht – zum Abhaken sind Bearbeitungsrechte erforderlich.</p><?php endif; ?>

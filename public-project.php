@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
-require_once __DIR__ . '/inc/plan-history.php';
 ensure_schema();
 header('Referrer-Policy: no-referrer');
 $token = trim((string)($_GET['token'] ?? ''));
@@ -39,15 +38,12 @@ if (public_project_requires_password($project)) {
     }
 }
 $projectId = (int)$project['id'];
-db()->beginTransaction();
 $stmt = db()->prepare('SELECT * FROM circuits WHERE project_id = ? ORDER BY id');
 $stmt->execute([$projectId]);
 $circuits = $stmt->fetchAll();
 $stmt = db()->prepare('SELECT i.*, c.name AS circuit_name FROM plan_items i JOIN circuits c ON c.id = i.circuit_id WHERE i.project_id = ? ORDER BY c.id, FIELD(i.phase, "L1", "L2", "L3"), i.name');
 $stmt->execute([$projectId]);
 $items = $stmt->fetchAll();
-$planLabel = plan_label($projectId);
-db()->commit();
 $summary = [];
 foreach ($circuits as $c) {
     $summary[(int)$c['id']] = ['name' => $c['name'], 'L1' => 0, 'L2' => 0, 'L3' => 0];
@@ -75,7 +71,7 @@ require __DIR__ . '/inc/header.php';
   <div class="d-flex flex-wrap gap-3 justify-content-between align-items-start mb-4">
     <div>
       <div class="badge text-bg-info mb-2"><i class="bi bi-globe2 me-1"></i>Öffentliche Projektansicht</div>
-      <h1 class="h3 mb-1"><?= e($project['name']) ?></h1><p class="small-muted"><?= e($planLabel) ?></p>
+      <h1 class="h3 mb-1"><?= e($project['name']) ?></h1>
       <div class="text-muted"><?= e($project['client'] ?: 'Kein Kunde') ?> · <?= e($project['technician'] ?: 'Kein Techniker') ?></div><div class="mt-2"><span class="badge text-bg-<?= e(project_status_badge($project['status'] ?? 'planning')) ?>"><?= e(project_status_label($project['status'] ?? 'planning')) ?></span><?php foreach ($currentProjectTags as $tag): ?> <span class="badge text-bg-<?= e($tag['color'] ?: 'secondary') ?>"><?= e($tag['name']) ?></span><?php endforeach; ?></div>
     </div>
     <button class="btn btn-outline-primary" type="button" onclick="window.print()"><i class="bi bi-printer me-1"></i>Drucken / PDF</button>
@@ -138,7 +134,7 @@ require __DIR__ . '/inc/header.php';
           <p><?= e($project['name']) ?> · <?= e($project['client'] ?: 'Kein Kunde') ?></p>
         </div>
       </div>
-      <div class="print-meta"><?= date('d.m.Y') ?><br><?= e($planLabel) ?></div><div class="print-qr public-print-qr"><img data-share-qr="<?= e(app_full_url('public-project?token=' . urlencode($project['public_share_token']))) ?>" width="120" height="120" alt="QR-Code"><div>Web-Share</div></div>
+      <div class="print-meta"><?= date('d.m.Y') ?></div><div class="print-qr public-print-qr"><img data-share-qr="<?= e(app_full_url('public-project?token=' . urlencode($project['public_share_token']))) ?>" width="120" height="120" alt="QR-Code"><div>Web-Share</div></div>
     </div>
 
     <?php foreach ($circuits as $c): $cid = (int)$c['id']; $row = $summary[$cid] ?? ['L1'=>0,'L2'=>0,'L3'=>0]; ?>

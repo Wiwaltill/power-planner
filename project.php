@@ -1,6 +1,5 @@
 <?php
 require_once __DIR__ . '/inc/auth.php'; require_once __DIR__ . '/inc/helpers.php';
-require_once __DIR__ . '/inc/plan-history.php';
 $user = require_login();
 $projectId = (int)($_GET['id'] ?? 0);
 $project = user_project($projectId, (int)$user['id']);
@@ -35,11 +34,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($name === '') {
             $shareError = 'Projektname darf nicht leer sein.';
         } else {
-            plan_change_begin($projectId, $user, 'manage');
             db()->prepare('UPDATE projects SET name = ?, client = ?, technician = ?, status = ? WHERE id = ?')->execute([$name, $client, $technician, $status, $projectId]);
             set_project_tags($projectId, array_map('intval', $_POST['tag_ids'] ?? []));
             $project = user_project($projectId, (int)$user['id']);
-            plan_change_commit($projectId, $user, 'Projektdaten geändert');
             $shareMessage = 'Projektdaten wurden gespeichert.';
         }
     }
@@ -183,7 +180,7 @@ $pageTitle = $project['name'] . ' · Planung'; $activePage = 'projects'; $pageSc
           <?php foreach ($currentProjectTags as $tag): ?><span class="badge text-bg-<?= e($tag['color'] ?: 'secondary') ?>"><?= e($tag['name']) ?></span><?php endforeach; ?>
           <?php if ($isArchived): ?><span class="badge text-bg-warning"><i class="bi bi-archive me-1"></i>Archiviert</span><?php endif; ?>
         </div>
-        <h1 class="h2 mb-2" id="currentPlanName"><?= e($project['name']) ?></h1><p class="small-muted" id="currentPlanRevision"><?= e(plan_label($projectId)) ?></p>
+        <h1 class="h2 mb-2"><?= e($project['name']) ?></h1>
         <div class="small-muted d-flex flex-wrap gap-3">
           <span><i class="bi bi-building me-1"></i><?= e($project['client'] ?: 'Kein Kunde') ?></span>
           <span><i class="bi bi-person-workspace me-1"></i><?= e($project['technician'] ?: 'Kein Techniker') ?></span>
@@ -192,7 +189,6 @@ $pageTitle = $project['name'] . ' · Planung'; $activePage = 'projects'; $pageSc
       </div>
       <div class="d-flex gap-2 flex-wrap">
         <a class="btn btn-outline-primary" href="<?= e(app_url('setup?id=' . $projectId)) ?>"><i class="bi bi-phone me-1"></i>Aufbau</a>
-        <a class="btn btn-outline-primary" href="<?= e(app_url('plan-history?id=' . $projectId)) ?>"><i class="bi bi-clock-history me-1"></i>Planstände</a>
         <button class="btn btn-primary" id="exportPdf" type="button"><i class="bi bi-filetype-pdf me-1"></i>PDF</button>
         <a class="btn btn-outline-success" id="exportExcel" href="<?= e(app_url('export-excel?id=' . (int)$project['id'])) ?>"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
         <a href="<?= e(app_url('projects')) ?>" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Projektliste</a>
@@ -247,7 +243,7 @@ $pageTitle = $project['name'] . ' · Planung'; $activePage = 'projects'; $pageSc
     <?php if (!$isOwner): ?><section class="tab-pane fade" id="tab-my-share"><div class="card p-4 border-danger"><h2 class="h4 mb-3"><i class="bi bi-person-x me-2"></i>Meine Freigabe</h2><p class="text-muted">Dieses Projekt wurde mit dir geteilt. Du kannst die Freigabe für dich entfernen; das Projekt verschwindet danach aus deiner Projektliste. Das Projekt selbst bleibt beim Besitzer unverändert erhalten.</p><dl class="row small mb-3"><dt class="col-sm-3">Besitzer</dt><dd class="col-sm-9"><?= e($project['owner_name'] ?? '') ?> &lt;<?= e($project['owner_email'] ?? '') ?>&gt;</dd><dt class="col-sm-3">Dein Recht</dt><dd class="col-sm-9"><?= e(project_permission_label($project['permission'] ?? 'view')) ?></dd></dl><form method="post" data-confirm="Diese Freigabe wird für dich entfernt. Das Projekt verschwindet aus deiner Projektliste." data-confirm-title="Freigabe entfernen" data-confirm-button="Entfernen"><?= csrf_field() ?><input type="hidden" name="action" value="leave_shared_project"><button class="btn btn-outline-danger"><i class="bi bi-x-circle me-1"></i>Freigabe für mich entfernen</button></form></div></section><?php endif; ?>
   </div>
 
-  <section id="printArea" class="print-area"><div class="print-header"><div class="print-title-wrap"><?php if ($companyLogoUrl): ?><img class="print-logo" src="<?= e($companyLogoUrl) ?>" alt="Firmenlogo" referrerpolicy="no-referrer"><?php endif; ?><div><h1>Stromplan Übersicht</h1><p id="printPlanName"><?= e($project['name']) ?> · <?= e($project['client']) ?></p></div></div><div class="print-meta"><?= date('d.m.Y') ?><br><span id="printPlanRevision"><?= e(plan_label($projectId)) ?></span></div><?php if (!empty($project['public_share_enabled']) && !empty($project['public_share_token'])): ?><div class="print-qr"><img data-share-qr="<?= e(app_full_url('public-project?token=' . urlencode($project['public_share_token']))) ?>" width="120" height="120" alt="QR-Code"><div>Web-Share</div></div><?php endif; ?></div><div id="printSummary"></div><div id="printPhaseTables"></div><table class="print-table"><thead><tr><th>Gerät</th><th>Marke</th><th>Anzahl</th><th>Stromkreis</th><th>Phase</th><th>Leistung</th><th>Strom</th><th>Bemerkung</th></tr></thead><tbody id="printRows"></tbody></table></section>
+  <section id="printArea" class="print-area"><div class="print-header"><div class="print-title-wrap"><?php if ($companyLogoUrl): ?><img class="print-logo" src="<?= e($companyLogoUrl) ?>" alt="Firmenlogo" referrerpolicy="no-referrer"><?php endif; ?><div><h1>Stromplan Übersicht</h1><p><?= e($project['name']) ?> · <?= e($project['client']) ?></p></div></div><div class="print-meta"><?= date('d.m.Y') ?></div><?php if (!empty($project['public_share_enabled']) && !empty($project['public_share_token'])): ?><div class="print-qr"><img data-share-qr="<?= e(app_full_url('public-project?token=' . urlencode($project['public_share_token']))) ?>" width="120" height="120" alt="QR-Code"><div>Web-Share</div></div><?php endif; ?></div><div id="printSummary"></div><div id="printPhaseTables"></div><table class="print-table"><thead><tr><th>Gerät</th><th>Marke</th><th>Anzahl</th><th>Stromkreis</th><th>Phase</th><th>Leistung</th><th>Strom</th><th>Bemerkung</th></tr></thead><tbody id="printRows"></tbody></table></section>
 </main>
 <script>
 document.addEventListener('click', async function (event) {

@@ -17,6 +17,7 @@ $backupTables = [
     'project_shares',
     'circuits',
     'plan_items',
+    // Preserve legacy history in backups when these retired tables still exist.
     'plan_revisions',
     'plan_revision_events',
     'plan_setup_checks',
