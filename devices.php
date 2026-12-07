@@ -41,8 +41,9 @@ require_login(); $pageTitle = 'Geräte'; $activePage = 'devices'; $pageScript = 
         <div class="dropdown">
           <button class="form-select text-start" id="connectorToggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-labelledby="connectorLabel connectorValue"><span id="connectorValue">Anschluss auswählen</span></button>
           <div class="dropdown-menu p-2 w-100" aria-labelledby="connectorLabel">
-            <input class="form-control mb-2" id="connectorSearch" type="search" placeholder="Anschluss suchen …" aria-label="Anschluss suchen" maxlength="120" autocomplete="off">
+            <input class="form-control mb-2" id="connectorSearch" type="search" placeholder="Anschluss suchen oder neu anlegen …" aria-label="Anschluss suchen" maxlength="120" autocomplete="off">
             <div class="device-choice-options" id="connectorOptions"></div>
+            <button class="btn btn-outline-primary w-100 mt-2 text-wrap" id="connectorCreate" type="button" hidden></button>
             <p class="small text-danger mt-2 mb-0" id="connectorError" role="alert" hidden></p>
           </div>
         </div>
