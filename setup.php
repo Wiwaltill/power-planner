@@ -72,7 +72,7 @@ require __DIR__ . '/inc/header.php';
       <?php foreach ($items as $item): $signature = plan_item_signature($item, $circuit); $check = $checks[$item['id']] ?? null; $checked = $check && hash_equals($signature, $check['signature']); ?>
       <article data-setup-item data-checked="<?= $checked ? '1' : '0' ?>" id="item-<?= (int)$item['id'] ?>" class="card p-3 mb-3 <?= $checked ? 'border-success' : '' ?>" style="scroll-margin-top:5rem">
         <h4 class="h5"><?= (int)$item['quantity'] ?> × <?= e($item['name']) ?></h4>
-        <p class="mb-2"><?= e($item['brand']) ?> · <?= (int)$item['power_w'] ?> W / Gerät · <?= (int)$item['voltage_v'] ?> V</p>
+        <p class="mb-2"><?= e($item['brand']) ?> · <?= e($item['connector'] ?: 'Anschluss unbekannt') ?> · <?= (int)$item['power_w'] ?> W / Gerät · <?= (int)$item['voltage_v'] ?> V</p>
         <?php if ($item['remarks']): ?><p class="fw-semibold"><?= e($item['remarks']) ?></p><?php endif; ?>
         <p data-setup-status class="text-success mb-2" <?= $checked ? '' : 'hidden' ?>><?= $checked ? e('Aufgebaut · ' . $check['actor_name'] . ' · ' . $check['checked_at']) : '' ?></p>
         <?php if (project_can_edit($project)): ?><form method="post" data-setup-check><?= csrf_field() ?><input type="hidden" name="item_id" value="<?= (int)$item['id'] ?>"><input type="hidden" name="signature" value="<?= e($signature) ?>"><button class="btn <?= $checked ? 'btn-outline-success' : 'btn-primary' ?> w-100 py-3" name="checked" value="<?= $checked ? '0' : '1' ?>" aria-pressed="<?= $checked ? 'true' : 'false' ?>"><?= $checked ? '✓ Aufgebaut – Häkchen entfernen' : 'Als aufgebaut markieren' ?></button><p data-setup-error class="text-danger mt-2 mb-0" role="alert" hidden></p></form><?php endif; ?>

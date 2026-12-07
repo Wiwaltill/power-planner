@@ -25,7 +25,7 @@ if ($method === 'POST') {
     $deviceId = (int)($data['device_id'] ?? 0);
     $device = null;
     if ($deviceId > 0) {
-        $stmt = $pdo->prepare('SELECT id, name, brand, category, power_w, voltage_v FROM devices WHERE id = ?');
+        $stmt = $pdo->prepare('SELECT id, name, brand, category, connector, power_w, voltage_v FROM devices WHERE id = ?');
         $stmt->execute([$deviceId]);
         $device = $stmt->fetch();
         if (!$device) json_response(['error' => 'Gerät nicht gefunden.'], 404);
@@ -39,7 +39,7 @@ if ($method === 'POST') {
     if (!$stmt->fetch()) json_response(['error' => 'Stromkreis fehlt.'], 422);
 
     $phase = in_array(($data['phase'] ?? 'L1'), ['L1', 'L2', 'L3'], true) ? $data['phase'] : 'L1';
-    $stmt = $pdo->prepare('INSERT INTO plan_items (project_id, circuit_id, device_id, name, brand, category, quantity, phase, power_w, voltage_v, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    $stmt = $pdo->prepare('INSERT INTO plan_items (project_id, circuit_id, device_id, name, brand, category, connector, quantity, phase, power_w, voltage_v, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     $stmt->execute([
         $projectId,
         $circuitId,
@@ -47,6 +47,7 @@ if ($method === 'POST') {
         $name,
         $device['brand'] ?? trim((string)($data['brand'] ?? '')),
         $device['category'] ?? trim((string)($data['category'] ?? '')),
+        $device['connector'] ?? trim((string)($data['connector'] ?? '')),
         max(1, (int)($data['quantity'] ?? 1)),
         $phase,
         max(0, (int)($device['power_w'] ?? ($data['power_w'] ?? 0))),

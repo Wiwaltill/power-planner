@@ -21,7 +21,7 @@ $pdo = new TestPDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERR
 $pdo->exec('PRAGMA foreign_keys=ON');
 $pdo->exec("CREATE TABLE projects (id INTEGER PRIMARY KEY, name TEXT, client TEXT, technician TEXT);
 CREATE TABLE circuits (id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE, name TEXT, amp_limit TEXT);
-CREATE TABLE plan_items (id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE, circuit_id INTEGER REFERENCES circuits(id) ON DELETE CASCADE, device_id INTEGER, name TEXT, brand TEXT, category TEXT, quantity INTEGER, phase TEXT, power_w INTEGER, voltage_v INTEGER, remarks TEXT);
+CREATE TABLE plan_items (id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE, circuit_id INTEGER REFERENCES circuits(id) ON DELETE CASCADE, device_id INTEGER, name TEXT, brand TEXT, category TEXT, connector TEXT DEFAULT '', quantity INTEGER, phase TEXT, power_w INTEGER, voltage_v INTEGER, remarks TEXT);
 CREATE TABLE plan_setup_checks (item_id INTEGER PRIMARY KEY REFERENCES plan_items(id) ON DELETE CASCADE, signature TEXT, actor_name TEXT);
 INSERT INTO projects VALUES (1, 'Bühne', 'Kunde', 'Technik'), (2, 'Fremdes Projekt', '', '');
 INSERT INTO circuits (project_id, name, amp_limit) VALUES (1, 'CEE 1', '16.00');

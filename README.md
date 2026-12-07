@@ -8,6 +8,7 @@ Power Planner ist eine webbasierte Anwendung zur Planung und Dokumentation von S
 * Gerätebibliothek mit durchsuchbaren Bootstrap-Auswahllisten und direktem Anlegen von Marken, Kategorien und Anschlüssen
 * Stromkreisplanung
 * Lastberechnung
+* Automatische Einzelgeräteplanung mit aufteilbaren Gruppen und Anschlussgruppierung
 * Projektfreigaben für Nutzer
 * Öffentliche Web-Freigaben
 * PDF-, Excel- und CSV-Export
@@ -77,4 +78,18 @@ Die Funktionstests für die Aufbau-Häkchen laufen mit PHP 8.2+ und `pdo_sqlite`
 
 ```sh
 php tests/plan-setup.php
+```
+
+## Automatisch planen
+
+Neben **Automatisch verteilen** steht in der Stromplanung **Automatisch planen** zur Verfügung. Beide Aktionen betreffen den ausgewählten Stromkreis. Verteilen verschiebt vorhandene Gruppen als Ganzes. Planen berücksichtigt jedes Gerät einzeln und darf Stückzahlen auf mehrere Phasen aufteilen. Gleichartige Positionen mit identischen Gerätedaten und Bemerkungen werden je Phase zusammengefasst.
+
+Die Vorschau zeigt Last, Stückzahl und Anschlüsse pro Phase. Der Planer vergleicht mehrere Verteilungen: Er bevorzugt die geringste Überlastung, eine gleichmäßige Phasenlast und anschließend wenige unterschiedliche Anschlussarten je Phase. Für die Anschlussgruppierung sind gegenüber der am besten ausbalancierten gefundenen Verteilung höchstens 0,25 A mehr Spitzenlast und 0,5 A mehr Phasenunterschied möglich. Es handelt sich um eine Heuristik, nicht um eine Garantie für die mathematisch beste Lösung.
+
+Ein Vorschlag mit überschrittener Stromgrenze kann nicht übernommen werden. Fehlende Anschlussdaten werden angezeigt und ohne Anschlusspräferenz eingeplant. Die Aktion unterstützt bis zu 10.000 Einzelgeräte pro Stromkreis. Vor dem Übernehmen wird geprüft, ob der Vorschau noch der aktuelle Plan zugrunde liegt. Geänderte oder zusammengefasste Positionen verlieren ihre Aufbau-Häkchen.
+
+Anschlüsse werden beim Hinzufügen eines Geräts im Projekt gespeichert und bei Projektimporten, Exporten und Kopien mitgeführt. Bestehende Planpositionen übernehmen beim Update einmalig den Anschluss ihres noch vorhandenen Bibliotheksgeräts; ohne diese Zuordnung bleibt er unbekannt. Für manuell konfigurierte Nginx-Routen auch `/api/auto-plan` auf `api/auto-plan.php` abbilden.
+
+```sh
+php tests/auto-planner.php
 ```

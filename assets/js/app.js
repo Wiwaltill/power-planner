@@ -45,6 +45,7 @@ const els = {
   exportPdf: $('exportPdf'),
   exportCsv: $('exportCsv'),
   autoDistribute: $('autoDistribute'),
+  autoPlan: $('autoPlan'),
   clearPlan: $('clearPlan')
 };
 async function getJson(url){
@@ -75,7 +76,7 @@ window.selectDevice=selectDevice;
 function phaseTotals(){ const totals={L1:{w:0,a:0},L2:{w:0,a:0},L3:{w:0,a:0}}; plan.filter(i=>Number(i.circuit_id)===Number(activeCircuit)).forEach(i=>{ totals[i.phase].w += itemWatts(i); totals[i.phase].a += itemAmps(i); }); return totals; }
 function statusClass(a){ const limit=Number(selectedCircuit()?.amp_limit||16); return a>=limit?'danger':a>=limit*.8?'warning':''; }
 function renderPhaseBoards(){ const totals=phaseTotals(); els.phaseBoards.innerHTML=phases.map(p=>{ const items=plan.filter(i=>Number(i.circuit_id)===Number(activeCircuit)&&i.phase===p); const limit=Number(selectedCircuit()?.amp_limit||16); const prog=Math.min(totals[p].a/limit*100,100); return `<div class="col-12 col-xl-4"><section class="card phase-dropzone ${statusClass(totals[p].a)}" data-phase="${p}"><div class="phase-board-header p-3 border-bottom"><div class="d-flex justify-content-between"><h3 class="h4">${p}</h3><span class="badge badge-soft">${items.length}</span></div><div class="phase-value">${fmtA(totals[p].a)}</div><div class="small-muted mb-2">${fmtW(totals[p].w)} gesamt</div><div class="progress"><div class="progress-bar" style="width:${prog}%"></div></div></div><div class="phase-items p-3" data-phase="${p}">${items.length?items.map(renderPlanCard).join(''):'<div class="empty-phase">Geräte hier ablegen</div>'}</div></section></div>`; }).join(''); registerDragAndDrop(); }
-function renderPlanCard(i){ return `<article class="plan-card" draggable="${canEditProject ? 'true' : 'false'}" data-id="${i.id}"><div class="d-flex justify-content-between gap-2"><div><strong>${esc(i.brand?i.brand+' · '+i.name:i.name)}</strong><div class="small-muted">Anzahl: ${i.quantity} · ${fmtW(itemWatts(i))}</div>${i.remarks?`<div class="plan-remarks mt-1">${esc(i.remarks)}</div>`:''}</div>${canEditProject ? `<button class="btn btn-sm btn-outline-danger" onclick="removeItem(${i.id})">×</button>` : ''}</div><div class="d-flex justify-content-between mt-2"><span class="badge text-bg-dark">${i.phase}</span><span class="fw-semibold">${fmtA(itemAmps(i))}</span></div></article>`; }
+function renderPlanCard(i){ return `<article class="plan-card" draggable="${canEditProject ? 'true' : 'false'}" data-id="${i.id}"><div class="d-flex justify-content-between gap-2"><div><strong>${esc(i.brand?i.brand+' · '+i.name:i.name)}</strong><div class="small-muted">Anzahl: ${i.quantity} · ${fmtW(itemWatts(i))} · ${esc(i.connector || 'Anschluss unbekannt')}</div>${i.remarks?`<div class="plan-remarks mt-1">${esc(i.remarks)}</div>`:''}</div>${canEditProject ? `<button class="btn btn-sm btn-outline-danger" onclick="removeItem(${i.id})">×</button>` : ''}</div><div class="d-flex justify-content-between mt-2"><span class="badge text-bg-dark">${i.phase}</span><span class="fw-semibold">${fmtA(itemAmps(i))}</span></div></article>`; }
 function renderRows(){ els.planRows.innerHTML=plan.length?plan.map(i=>`<tr><td><strong>${esc(i.name)}</strong><div class="small-muted">${esc(i.category||'-')}</div></td><td>${esc(i.brand||'-')}</td><td><input class="form-control form-control-sm plan-quantity-input" type="number" min="1" value="${i.quantity}" onchange="updateQuantity(${i.id},this.value)" ${canEditProject ? '' : 'disabled'}></td><td>${esc(circuitName(i.circuit_id))}</td><td>${i.phase}</td><td>${fmtW(itemWatts(i))}</td><td>${fmtA(itemAmps(i))}</td><td><textarea class="form-control form-control-sm plan-remarks-input" onchange="updateRemarks(${i.id},this.value)" ${canEditProject ? '' : 'disabled'}>${esc(i.remarks||'')}</textarea></td><td class="text-end">${canEditProject ? `<button class="btn btn-sm btn-outline-danger" onclick="removeItem(${i.id})">Löschen</button>` : ''}</td></tr>`).join(''):'<tr><td colspan="9" class="text-center text-muted py-4">Noch keine Geräte im Plan.</td></tr>'; }
 async function updateQuantity(id,v){ const i=plan.find(x=>Number(x.id)===Number(id)); await savePatch(i,{quantity:Math.max(1,Number(v||1))}); }
 async function updateRemarks(id,v){ const i=plan.find(x=>Number(x.id)===Number(id)); await savePatch(i,{remarks:v}); }
@@ -133,6 +134,61 @@ els.deviceSearch.addEventListener('input',renderDeviceSelect); els.categoryFilte
 els.exportPdf.addEventListener('click',()=>{ renderPrint(); window.print(); });
 els.exportCsv.addEventListener('click',()=>{ const rows=[['Gerät','Marke','Anzahl','Stromkreis','Phase','Watt','Ampere','Bemerkung'],...plan.map(i=>[i.name,i.brand,i.quantity,circuitName(i.circuit_id),i.phase,itemWatts(i),itemAmps(i).toFixed(2),i.remarks||''])]; const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='stromplan.csv'; a.click(); });
 els.autoDistribute.addEventListener('click',async()=>{ if(!canEditProject){ AppUI.warning('Archivierte oder schreibgeschützte Projekte können nicht bearbeitet werden.'); return; } const current=plan.filter(i=>Number(i.circuit_id)===Number(activeCircuit)); let totals={L1:0,L2:0,L3:0}; for(const i of current.sort((a,b)=>itemWatts(b)-itemWatts(a))){ const phase=phases.reduce((min,p)=>totals[p]<totals[min]?p:min,'L1'); totals[phase]+=itemAmps(i); await sendJson(`${api.items}&id=${i.id}`,'PATCH',{phase}); } await loadAll(); });
+let autoPlanPreview = null;
+let autoPlanBusy = false;
+function showAutoPlanPreview(result) {
+  const warning = result.overloaded
+    ? '<div class="alert alert-danger">Es wurde keine Verteilung innerhalb der Stromgrenze gefunden. Bitte die Last auf weitere Stromkreise aufteilen. Dieser Vorschlag kann nicht übernommen werden.</div>' : '';
+  const unknown = result.unknown ? `<div class="alert alert-warning">Bei ${result.unknown} Einzelgerät(en) ist kein Anschluss hinterlegt. Diese werden nur nach Last verteilt.</div>` : '';
+  $('autoPlanTitle').textContent = `Automatisch planen · ${result.circuit.name}`;
+  $('autoPlanPreview').innerHTML = warning + unknown + `<p>Grenze: ${fmtA(result.circuit.amp_limit)} pro Phase. Änderungen an Positionen setzen deren Aufbau-Häkchen zurück.</p>
+    <div class="row g-3 mb-3">${result.summary.map(phase => `<div class="col-12 col-md-4"><section class="card p-3 h-100"><h3 class="h5">${phase.phase} · ${fmtA(phase.amps)}</h3><div>${phase.quantity} Einzelgeräte · ${fmtW(phase.watts)}</div><ul class="mb-0 mt-2">${Object.entries(phase.connectors).map(([name, count]) => `<li>${count} × ${esc(name)}</li>`).join('') || '<li>Keine Geräte</li>'}</ul></section></div>`).join('')}</div>
+    <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Phase</th><th>Anzahl</th><th>Gerät</th><th>Anschluss</th></tr></thead><tbody>${result.rows.map(row => `<tr><td>${esc(row.phase)}</td><td>${row.quantity}</td><td>${esc(row.brand ? row.brand + ' · ' + row.name : row.name)}${row.remarks ? `<div class="small text-body-secondary">${esc(row.remarks)}</div>` : ''}</td><td>${esc(row.connector || 'Unbekannt')}</td></tr>`).join('')}</tbody></table></div>`;
+}
+els.autoPlan.addEventListener('click', async () => {
+  if (!canEditProject || autoPlanBusy) return;
+  if (!selectedCircuit()) { AppUI.warning('Bitte zuerst einen Stromkreis anlegen.'); return; }
+  autoPlanBusy = true; autoPlanPreview = null;
+  els.autoPlan.disabled = true;
+  $('applyAutoPlan').disabled = true;
+  $('autoPlanError').hidden = true;
+  $('autoPlanTitle').textContent = 'Automatisch planen';
+  $('autoPlanPreview').textContent = 'Vorschlag wird berechnet …';
+  bootstrap.Modal.getOrCreateInstance($('autoPlanModal')).show();
+  try {
+    const result = await sendJson(`${apiBase}/auto-plan?project_id=${projectId}`, 'POST', {action: 'preview', circuit_id: selectedCircuit().id});
+    autoPlanPreview = result;
+    showAutoPlanPreview(result);
+    $('applyAutoPlan').disabled = result.overloaded;
+  } catch (error) {
+    $('autoPlanPreview').textContent = '';
+    $('autoPlanError').textContent = error.message;
+    $('autoPlanError').hidden = false;
+  } finally {
+    autoPlanBusy = false;
+    els.autoPlan.disabled = !canEditProject;
+  }
+});
+$('applyAutoPlan').addEventListener('click', async () => {
+  if (!canEditProject || autoPlanBusy || !autoPlanPreview || autoPlanPreview.overloaded) return;
+  autoPlanBusy = true;
+  $('applyAutoPlan').disabled = true;
+  $('applyAutoPlan').textContent = 'Wird übernommen …';
+  $('autoPlanError').hidden = true;
+  try {
+    await sendJson(`${apiBase}/auto-plan?project_id=${projectId}`, 'POST', {action: 'apply', circuit_id: autoPlanPreview.circuit.id, fingerprint: autoPlanPreview.fingerprint});
+    bootstrap.Modal.getOrCreateInstance($('autoPlanModal')).hide();
+    autoPlanPreview = null;
+    try { await loadAll(); AppUI.success('Der Stromkreis wurde automatisch geplant.'); }
+    catch (error) { AppUI.warning('Plan gespeichert. Bitte die Seite neu laden: ' + error.message); }
+  } catch (error) {
+    $('autoPlanError').textContent = error.message + ' Bitte den Dialog schließen und eine neue Vorschau erstellen.';
+    $('autoPlanError').hidden = false;
+  } finally {
+    autoPlanBusy = false;
+    $('applyAutoPlan').textContent = 'Plan übernehmen';
+  }
+});
 els.clearPlan.addEventListener('click',async()=>{ if(!canEditProject){ AppUI.warning('Archivierte oder schreibgeschützte Projekte können nicht bearbeitet werden.'); return; } if(await AppUI.confirm('Gesamten Plan leeren?', {title:'Plan leeren', confirmText:'Leeren'})){ await AppUI.apiFetch(`${api.items}&all=1`,{method:'DELETE',credentials:'same-origin'}); await loadAll(); }});
 
 function initProjectTabs(){
@@ -154,4 +210,4 @@ initProjectTabs();
 
 loadAll();
 
-if(!canEditProject){ document.addEventListener('DOMContentLoaded',()=>{ ['loadForm','addCircuit','deleteCircuit','autoDistribute','clearPlan'].forEach(id=>{ const el=document.getElementById(id); if(el) el.disabled = true; }); document.querySelectorAll('#loadForm input,#loadForm select,#loadForm textarea,#loadForm button').forEach(el=>el.disabled=true); }); }
+if(!canEditProject){ document.addEventListener('DOMContentLoaded',()=>{ ['loadForm','addCircuit','deleteCircuit','autoDistribute','autoPlan','clearPlan'].forEach(id=>{ const el=document.getElementById(id); if(el) el.disabled = true; }); document.querySelectorAll('#loadForm input,#loadForm select,#loadForm textarea,#loadForm button').forEach(el=>el.disabled=true); }); }

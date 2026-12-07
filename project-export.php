@@ -20,7 +20,7 @@ $stmt = $pdo->prepare('SELECT id, name, amp_limit, created_at FROM circuits WHER
 $stmt->execute([$projectId]);
 $circuits = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-$stmt = $pdo->prepare('SELECT id, circuit_id, device_id, name, brand, category, quantity, phase, power_w, voltage_v, remarks, created_at, updated_at FROM plan_items WHERE project_id = ? ORDER BY circuit_id ASC, id ASC');
+$stmt = $pdo->prepare('SELECT id, circuit_id, device_id, name, brand, category, connector, quantity, phase, power_w, voltage_v, remarks, created_at, updated_at FROM plan_items WHERE project_id = ? ORDER BY circuit_id ASC, id ASC');
 $stmt->execute([$projectId]);
 $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
 

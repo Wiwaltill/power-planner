@@ -63,13 +63,14 @@ try {
         $newCircuitId = $circuitMap[$oldCircuitId] ?? $defaultCircuitId;
         $phase = strtoupper((string)($item['phase'] ?? 'L1'));
         if (!in_array($phase, ['L1', 'L2', 'L3'], true)) $phase = 'L1';
-        $stmt = $pdo->prepare('INSERT INTO plan_items (project_id, circuit_id, device_id, name, brand, category, quantity, phase, power_w, voltage_v, remarks) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $stmt = $pdo->prepare('INSERT INTO plan_items (project_id, circuit_id, device_id, name, brand, category, connector, quantity, phase, power_w, voltage_v, remarks) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
         $stmt->execute([
             $newProjectId,
             $newCircuitId,
             trim((string)($item['name'] ?? 'Gerät')) ?: 'Gerät',
             trim((string)($item['brand'] ?? '')),
             trim((string)($item['category'] ?? '')),
+            trim((string)($item['connector'] ?? '')),
             max(1, (int)($item['quantity'] ?? 1)),
             $phase,
             max(0, (int)($item['power_w'] ?? 0)),

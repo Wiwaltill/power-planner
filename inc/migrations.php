@@ -130,6 +130,10 @@ function ensure_schema(): void {
         ];
         foreach ($cols as $col => $sql) if (!column_exists($pdo, 'devices', $col)) $pdo->exec($sql);
     }
+    if (table_exists($pdo, 'plan_items') && !column_exists($pdo, 'plan_items', 'connector')) {
+        $pdo->exec("ALTER TABLE plan_items ADD connector VARCHAR(120) NOT NULL DEFAULT ''");
+        $pdo->exec("UPDATE plan_items i JOIN devices d ON d.id = i.device_id SET i.connector = COALESCE(d.connector, '')");
+    }
     if (table_exists($pdo, 'circuits') && !column_exists($pdo, 'circuits', 'amp_limit')) {
         $pdo->exec("ALTER TABLE circuits ADD amp_limit DECIMAL(8,2) NOT NULL DEFAULT 16.00");
     }

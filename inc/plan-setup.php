@@ -13,7 +13,7 @@ function plan_snapshot(int $projectId): array {
     $stmt = db()->prepare('SELECT id, name, amp_limit FROM circuits WHERE project_id = ? ORDER BY id');
     $stmt->execute([$projectId]);
     $circuits = $stmt->fetchAll();
-    $stmt = db()->prepare('SELECT id, circuit_id, device_id, name, brand, category, quantity, phase, power_w, voltage_v, remarks FROM plan_items WHERE project_id = ? ORDER BY id');
+    $stmt = db()->prepare('SELECT id, circuit_id, device_id, name, brand, category, connector, quantity, phase, power_w, voltage_v, remarks FROM plan_items WHERE project_id = ? ORDER BY id');
     $stmt->execute([$projectId]);
     return ['project' => $meta, 'circuits' => $circuits, 'items' => $stmt->fetchAll()];
 }

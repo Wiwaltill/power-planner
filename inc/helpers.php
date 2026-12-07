@@ -107,8 +107,8 @@ function duplicate_project(int $projectId, int $userId): int {
         foreach ($stmt->fetchAll() as $i) {
             $cid = $map[(int)$i['circuit_id']] ?? null;
             if (!$cid) continue;
-            $ins = $pdo->prepare('INSERT INTO plan_items (project_id, circuit_id, device_id, name, brand, category, quantity, phase, power_w, voltage_v, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-            $ins->execute([$newProjectId, $cid, $i['device_id'] ?: null, $i['name'], $i['brand'], $i['category'], $i['quantity'], $i['phase'], $i['power_w'], $i['voltage_v'], $i['remarks']]);
+            $ins = $pdo->prepare('INSERT INTO plan_items (project_id, circuit_id, device_id, name, brand, category, connector, quantity, phase, power_w, voltage_v, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            $ins->execute([$newProjectId, $cid, $i['device_id'] ?: null, $i['name'], $i['brand'], $i['category'], $i['connector'] ?? '', $i['quantity'], $i['phase'], $i['power_w'], $i['voltage_v'], $i['remarks']]);
         }
         $pdo->commit();
         return $newProjectId;
