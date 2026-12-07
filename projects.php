@@ -251,14 +251,14 @@ require __DIR__ . '/inc/header.php';
         <?php if (!$archivedProjects): ?>
           <p class="text-muted mb-0">Keine archivierten Projekte.</p>
         <?php else: ?>
-          <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Projekt</th><th>Archiviert am</th><th>Inhalt</th><th class="text-end">Aktion</th></tr></thead><tbody>
+          <div class="table-responsive"><table class="table align-middle text-nowrap"><thead><tr><th>Projekt</th><th>Archiviert am</th><th>Inhalt</th><th class="text-end">Aktion</th></tr></thead><tbody>
           <?php foreach ($archivedProjects as $p): ?>
             <tr>
               <td class="fw-semibold"><?= e($p['name']) ?></td>
               <td><?= e($p['archived_at']) ?></td>
               <td><?= (int)$p['circuits'] ?> Stromkreis(e), <?= (int)$p['items'] ?> Position(en)</td>
               <td class="text-end">
-                <div class="d-flex flex-wrap justify-content-end gap-2">
+                <div class="d-flex flex-nowrap justify-content-end gap-2">
                   <a class="btn btn-sm btn-outline-primary" href="<?= e(app_url('project?id=' . (int)$p['id'])) ?>">Öffnen</a>
                   <?php if (project_can_manage_archived($p)): ?>
                     <form method="post" class="m-0"><?= csrf_field() ?><input type="hidden" name="action" value="unarchive"><input type="hidden" name="project_id" value="<?= (int)$p['id'] ?>"><button class="btn btn-sm btn-outline-success">Reaktivieren</button></form>
