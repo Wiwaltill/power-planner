@@ -216,6 +216,8 @@ body > main.container.system-page { max-width: 960px; }
 .device-choice-options .dropdown-item { white-space: normal; overflow-wrap: anywhere; }
 .device-choice-options + button, [data-device-choice] .form-select { overflow-wrap: anywhere; }
 
+.archive-card { container-type: inline-size; min-width: 0; }
+.archive-name > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .archive-table { width: 100%; table-layout: fixed; }
 .archive-table .archive-date { width: 10.5rem; }
 .archive-table .archive-content { width: 13.5rem; }
@@ -223,7 +225,7 @@ body > main.container.system-page { max-width: 960px; }
 .archive-table td { overflow-wrap: anywhere; }
 .archive-table td:nth-child(2), .archive-table td:nth-child(3) { font-size: .875rem; white-space: nowrap; }
 .archive-table td:last-child, .archive-table .btn { white-space: nowrap; }
-@media (max-width: 767.98px) {
+@container (max-width: 42rem) {
   .archive-table, .archive-table tbody { display: block; }
   .archive-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .archive-table tr { display: block; padding-block: .75rem; border-bottom: 1px solid var(--bs-border-color); }
