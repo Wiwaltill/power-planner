@@ -1,5 +1,5 @@
 <?php
-/** Deterministic heuristic: balance individual loads, then consolidate connector types. */
+/** Deterministic heuristic: respect capacity, avoid connector mixing, then balance individual loads. */
 function auto_plan_groups(array $items): array {
     $groups = []; $count = 0;
     foreach ($items as $item) {
@@ -26,13 +26,14 @@ function auto_plan_groups(array $items): array {
     ksort($groups);
     return array_values($groups);
 }
-function auto_plan_candidate(array $groups, array $order, float $limit, float $penalty): array {
+function auto_plan_candidate(array $groups, array $order, float $limit, float $penalty, array $allowed = []): array {
     $loads = [0.0, 0.0, 0.0]; $connectors = [[], [], []]; $allocations = [];
     foreach ($order as $index) {
         $group = $groups[$index]; $key = $group['connector']; $allocations[$index] = [0, 0, 0];
         for ($unit = 0; $unit < $group['quantity']; $unit++) {
             $best = 0; $bestScore = null;
             for ($phase = 0; $phase < 3; $phase++) {
+                if (isset($allowed[$key]) && !in_array($phase, $allowed[$key], true)) continue;
                 $after = $loads[$phase] + $group['amps'];
                 $newConnector = $key !== '' && !isset($connectors[$phase][$key]);
                 $score = [max(0.0, $after - $limit), $after + ($newConnector ? $penalty : 0), $newConnector ? 1 : 0, $phase];
@@ -46,7 +47,7 @@ function auto_plan_candidate(array $groups, array $order, float $limit, float $p
     $overload = array_sum(array_map(fn($a) => max(0.0, $a - $limit), $loads));
     return ['loads' => $loads, 'allocations' => $allocations, 'overload' => $overload,
         'peak' => max($loads), 'spread' => max($loads) - min($loads),
-        'mix' => array_sum(array_map('count', $connectors)),
+        'mix' => array_sum(array_map(fn($types) => max(0, count($types) - 1), $connectors)),
         'variance' => array_sum(array_map(fn($a) => $a * $a, $loads))];
 }
 function auto_plan(array $items, float $limit): array {
@@ -70,13 +71,29 @@ function auto_plan(array $items, float $limit): array {
         });
         foreach ([0, .25, .5, 1, 2, 4, 8] as $weight) $candidates[] = auto_plan_candidate($groups, $connectorOrder, $limit, $largest * $weight);
     }
-    // Never trade a safer candidate for fewer connector types. Allow only 0.25 A
-    // more peak load and 0.5 A more phase spread than the best balanced candidate.
-    usort($candidates, fn($a, $b) => [$a['overload'], $a['peak'], $a['spread'], $a['mix']] <=> [$b['overload'], $b['peak'], $b['spread'], $b['mix']]);
-    $balanced = $candidates[0]; $best = $balanced;
+    // Explicitly try separate phase sets for up to three known connector types.
+    // This also permits one type to use two phases without counting that as mixing.
+    $known = array_values(array_filter(array_keys($connectorLoads), fn($key) => $key !== ''));
+    sort($known, SORT_STRING);
+    $types = count($known);
+    if ($types > 0 && $types <= 3) {
+        for ($assignment = 0; $assignment < $types ** 3; $assignment++) {
+            $allowed = []; $value = $assignment;
+            for ($phase = 0; $phase < 3; $phase++) {
+                $key = $known[$value % $types]; $value = intdiv($value, $types);
+                $allowed[$key][] = $phase;
+            }
+            if (count($allowed) !== $types) continue;
+            $candidates[] = auto_plan_candidate($groups, $order, $limit, 0, $allowed);
+        }
+    }
+    // Capacity comes first. Among equally safe candidates, minimize mixed phase
+    // types before balancing. Repeating one connector type on two phases is fine.
+    $minimumOverload = min(array_column($candidates, 'overload'));
+    $best = null;
     foreach ($candidates as $candidate) {
-        if ($candidate['overload'] > $balanced['overload'] + 0.000001 || $candidate['peak'] > $balanced['peak'] + .250001 || $candidate['spread'] > $balanced['spread'] + .500001) continue;
-        if ([$candidate['mix'], $candidate['variance']] < [$best['mix'], $best['variance']]) $best = $candidate;
+        if ($candidate['overload'] > $minimumOverload + 0.000001) continue;
+        if ($best === null || [$candidate['mix'], $candidate['peak'], $candidate['variance']] < [$best['mix'], $best['peak'], $best['variance']]) $best = $candidate;
     }
     $rows = []; $summary = [];
     foreach (['L1', 'L2', 'L3'] as $phaseIndex => $phase) {

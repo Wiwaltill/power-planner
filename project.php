@@ -273,8 +273,8 @@ document.addEventListener('click', async function (event) {
   <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
     <div class="modal-header"><h2 class="modal-title h5" id="autoPlanTitle">Automatisch planen</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Schließen"></button></div>
     <div class="modal-body">
-      <p>Gerätegruppen dürfen aufgeteilt werden. Der Planer bevorzugt eine gleichmäßige Last und möglichst gleiche Anschlüsse je Phase. Es wird nur der ausgewählte Stromkreis geändert.</p>
-      <p class="small text-body-secondary">Für weniger Anschlussarten sind bis zu 0,25 A mehr Spitzenlast und 0,5 A mehr Unterschied zwischen den Phasen möglich. Die eingestellte Stromgrenze bleibt maßgeblich.</p>
+      <p>Gerätegruppen dürfen aufgeteilt werden. Innerhalb der Stromgrenze bevorzugt der Planer getrennte Anschlussarten je Phase und gleicht danach die Last aus. Es wird nur der ausgewählte Stromkreis geändert.</p>
+      <p class="small text-body-secondary">Eine Anschlussart darf mehrere Phasen nutzen. Unterschiedliche Phasenlasten sind dabei möglich. Anschlüsse werden gemischt, wenn keine passende getrennte Verteilung innerhalb der Stromgrenze gefunden wird.</p>
       <div id="autoPlanError" class="alert alert-danger" role="alert" hidden></div>
       <div id="autoPlanPreview"></div>
     </div>
