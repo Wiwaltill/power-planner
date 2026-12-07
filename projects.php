@@ -258,10 +258,12 @@ require __DIR__ . '/inc/header.php';
               <td><?= e($p['archived_at']) ?></td>
               <td><?= (int)$p['circuits'] ?> Stromkreis(e), <?= (int)$p['items'] ?> Position(en)</td>
               <td class="text-end">
-                <a class="btn btn-sm btn-outline-primary" href="<?= e(app_url('project?id=' . (int)$p['id'])) ?>">Öffnen</a>
-                <?php if (project_can_manage_archived($p)): ?>
-                  <form method="post" class="d-inline"><?= csrf_field() ?><input type="hidden" name="action" value="unarchive"><input type="hidden" name="project_id" value="<?= (int)$p['id'] ?>"><button class="btn btn-sm btn-outline-success">Reaktivieren</button></form>
-                <?php endif; ?>
+                <div class="d-flex flex-wrap justify-content-end gap-2">
+                  <a class="btn btn-sm btn-outline-primary" href="<?= e(app_url('project?id=' . (int)$p['id'])) ?>">Öffnen</a>
+                  <?php if (project_can_manage_archived($p)): ?>
+                    <form method="post" class="m-0"><?= csrf_field() ?><input type="hidden" name="action" value="unarchive"><input type="hidden" name="project_id" value="<?= (int)$p['id'] ?>"><button class="btn btn-sm btn-outline-success">Reaktivieren</button></form>
+                  <?php endif; ?>
+                </div>
               </td>
             </tr>
           <?php endforeach; ?>
