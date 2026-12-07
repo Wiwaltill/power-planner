@@ -32,6 +32,18 @@ $data = request_json();
 if ($method === 'POST') {
     $name = trim((string)($data['name'] ?? ''));
     if ($name === '') json_response(['error' => 'Name fehlt.'], 422);
+    if (($_GET['ensure'] ?? '') === '1') {
+        require_once __DIR__ . '/../inc/device-settings.php';
+        try {
+            $entry = ensure_device_setting($pdo, (int)$user['id'], (string)$type, $name);
+            json_response(['ok' => true] + $entry);
+        } catch (InvalidArgumentException $exception) {
+            json_response(['error' => $exception->getMessage()], 422);
+        } catch (PDOException $exception) {
+            json_response(['error' => 'Eintrag konnte nicht gespeichert werden. Bitte erneut versuchen.'], 500);
+        }
+    }
+
     try {
         if ($table === 'project_tags') {
             $color = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($data['color'] ?? 'secondary')) ?: 'secondary';

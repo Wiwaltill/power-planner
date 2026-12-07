@@ -16,19 +16,116 @@ async function fetchJson(url, opts = {}) {
   return data;
 }
 
+const choices = {
+  brand: {type: 'brands', label: 'Marke'},
+  category: {type: 'categories', label: 'Kategorie'},
+  connector: {type: 'connectors', label: 'Anschluss'}
+};
+const choiceKey = value => String(value).trim().normalize('NFC').toLocaleLowerCase('de-DE');
+
 async function loadSettings() {
-  deviceSettings = await fetchJson(settingsUrl);
-  renderSelect('brand', deviceSettings.brands || [], 'Marke auswählen');
-  renderSelect('category', deviceSettings.categories || [], 'Kategorie auswählen');
-  renderSelect('connector', deviceSettings.connectors || [], 'Anschluss auswählen');
+  deviceSettings = {brands: [], categories: [], connectors: [], ...await fetchJson(settingsUrl)};
+  Object.keys(choices).forEach(renderChoice);
 }
 
-function renderSelect(id, rows, placeholder) {
-  const el = byId(id);
-  const current = el.value;
-  el.innerHTML = `<option value="">${esc(placeholder)}</option>` + rows.map(r => `<option value="${esc(r.name)}">${esc(r.name)}</option>`).join('');
-  if (current && [...el.options].some(o => o.value === current)) el.value = current;
+function renderChoice(id) {
+  const {type, label} = choices[id];
+  const rows = deviceSettings[type] || [];
+  const current = byId(id).value;
+  const query = byId(`${id}Search`).value.trim();
+  byId(`${id}Value`).textContent = current || `${label} auswählen`;
+  // Devices can retain a value that was removed from the settings.
+  const names = [...new Set([...rows.map(row => row.name), ...(current ? [current] : [])])];
+  const matches = names.filter(name => choiceKey(name).includes(choiceKey(query)));
+  const options = byId(`${id}Options`);
+  options.replaceChildren();
+  const addOption = (name, text) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'dropdown-item' + (name === current ? ' active' : '');
+    button.textContent = text;
+    if (name === current) button.setAttribute('aria-current', 'true');
+    button.addEventListener('click', () => selectChoice(id, name));
+    options.appendChild(button);
+  };
+  addOption('', `Keine ${label === 'Anschluss' ? 'Angabe' : label}`);
+  matches.forEach(name => addOption(name, name));
+  if (!matches.length) {
+    const empty = document.createElement('p');
+    empty.className = 'small text-body-secondary px-3 py-2 mb-0';
+    empty.textContent = 'Keine passenden Einträge.';
+    options.appendChild(empty);
+  }
+  const create = byId(`${id}Create`);
+  if (create) {
+    create.hidden = !query || rows.some(row => choiceKey(row.name) === choiceKey(query));
+    create.textContent = `„${query}“ als ${label} anlegen`;
+  }
 }
+
+function selectChoice(id, name) {
+  byId(id).value = name;
+  byId(`${id}Search`).value = '';
+  byId(`${id}Error`).hidden = true;
+  renderChoice(id);
+  bootstrap.Dropdown.getOrCreateInstance(byId(`${id}Toggle`)).hide();
+  byId(`${id}Toggle`).focus();
+}
+
+let creatingChoice = false;
+async function createChoice(id) {
+  if (creatingChoice) return;
+  const name = byId(`${id}Search`).value.trim();
+  if (!name) return;
+  const {type} = choices[id];
+  const error = byId(`${id}Error`);
+  creatingChoice = true;
+  const controls = [...byId('deviceForm').querySelectorAll('input, button, textarea')].map(control => [control, control.disabled]);
+  controls.forEach(([control]) => { control.disabled = true; });
+  let selected = false;
+  byId('deviceForm').setAttribute('aria-busy', 'true');
+  error.hidden = true;
+  try {
+    const result = await fetchJson(`${settingsUrl}?type=${type}&ensure=1`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name})
+    });
+    // Update locally so the created entry remains usable even if a later GET fails.
+    if (!deviceSettings[type].some(row => Number(row.id) === Number(result.id))) {
+      deviceSettings[type].push({id: result.id, name: result.name});
+      deviceSettings[type].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    }
+    selectChoice(id, result.name);
+    selected = true;
+  } catch (failure) {
+    error.textContent = failure.message;
+    error.hidden = false;
+  } finally {
+    creatingChoice = false;
+    controls.forEach(([control, disabled]) => { control.disabled = disabled; });
+    if (selected) {
+      bootstrap.Dropdown.getOrCreateInstance(byId(`${id}Toggle`)).hide();
+      byId(`${id}Toggle`).focus();
+    }
+    byId('deviceForm').removeAttribute('aria-busy');
+  }
+}
+
+Object.keys(choices).forEach(id => {
+  byId(`${id}Search`).addEventListener('input', () => {
+    byId(`${id}Error`).hidden = true;
+    renderChoice(id);
+  });
+  byId(`${id}Toggle`).addEventListener('shown.bs.dropdown', () => byId(`${id}Search`).focus());
+  byId(`${id}Search`).addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    const query = choiceKey(event.currentTarget.value);
+    const existing = (deviceSettings[choices[id].type] || []).find(row => choiceKey(row.name) === query);
+    if (existing) selectChoice(id, existing.name);
+    else if (byId(`${id}Create`) && query) createChoice(id);
+  });
+  byId(`${id}Create`)?.addEventListener('click', () => createChoice(id));
+});
 
 async function loadDevices(){
   devices = await fetchJson(apiUrl);
@@ -41,38 +138,29 @@ function renderDevices(){
 }
 
 function resetForm(){
+  if (creatingChoice) return;
   byId('deviceForm').reset();
   byId('deviceId').value='';
   byId('voltage').value=230;
+  Object.keys(choices).forEach(id => { byId(id).value = ''; byId(`${id}Search`).value = ''; byId(`${id}Error`).hidden = true; renderChoice(id); });
 }
 
 function editDevice(id){
+  if (creatingChoice) return;
   const d=devices.find(x=>Number(x.id)===Number(id));
   if(!d) return;
   byId('deviceId').value=d.id;
   byId('name').value=d.name || '';
-  ensureOption(byId('brand'), d.brand || '');
-  ensureOption(byId('category'), d.category || '');
   byId('brand').value=d.brand || '';
   byId('category').value=d.category || '';
-  ensureOption(byId('connector'), d.connector || '');
   byId('connector').value=d.connector || '';
   byId('power').value=d.power_w || 0;
   byId('voltage').value=d.voltage_v || 230;
   byId('connector').value=d.connector || '';
   byId('notes').value=d.notes || '';
+  Object.keys(choices).forEach(id => { byId(`${id}Search`).value = ''; byId(`${id}Error`).hidden = true; renderChoice(id); });
 }
 window.editDevice = editDevice;
-
-function ensureOption(select, value) {
-  if (!value) return;
-  if (![...select.options].some(o => o.value === value)) {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = value + ' (nicht in Einstellungen)';
-    select.appendChild(option);
-  }
-}
 
 async function deleteDevice(id){
   if(!(await AppUI.confirm('Gerät in den Papierkorb verschieben?', {title:'Gerät löschen', confirmText:'In Papierkorb'}))) return;
@@ -83,6 +171,7 @@ window.deleteDevice = deleteDevice;
 
 byId('deviceForm').addEventListener('submit', async e => {
   e.preventDefault();
+  if (creatingChoice) return;
   const payload={
     id: Number(byId('deviceId').value || 0),
     name: byId('name').value,

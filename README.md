@@ -5,7 +5,7 @@ Power Planner ist eine webbasierte Anwendung zur Planung und Dokumentation von S
 ## Funktionen
 
 * Projektverwaltung
-* Gerätebibliothek
+* Gerätebibliothek mit durchsuchbaren Bootstrap-Auswahllisten und direktem Anlegen von Marken und Kategorien
 * Stromkreisplanung
 * Lastberechnung
 * Projektfreigaben für Nutzer

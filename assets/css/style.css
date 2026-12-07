@@ -211,3 +211,7 @@ body > main.container.system-page { max-width: 960px; }
 [data-bs-theme="dark"] :is(.small-muted, .metric-card span, .project-meta-list dt) { color: var(--bs-secondary-color); }
 
 .brand-preview-logo { max-width: 120px; height: 36px; object-fit: contain; }
+
+.device-choice-options { max-height: 15rem; overflow-y: auto; }
+.device-choice-options .dropdown-item { white-space: normal; overflow-wrap: anywhere; }
+.device-choice-options + button, [data-device-choice] .form-select { overflow-wrap: anywhere; }
