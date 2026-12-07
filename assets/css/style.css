@@ -129,6 +129,7 @@ body { background: var(--app-bg); }
 body > main.container, .app-navbar > .container { max-width: 1440px; }
 body > main.container.system-page { max-width: 960px; }
 .app-navbar {
+  min-height: 4rem;
   background: var(--brand-header);
   --bs-navbar-color: var(--brand-header-ink);
   --bs-navbar-hover-color: var(--brand-header-ink);
@@ -160,8 +161,8 @@ body > main.container.system-page { max-width: 960px; }
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: 1.65rem;
-  height: 1.65rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: 50%;
   background: hsl(var(--avatar-hue) 52% 82%);
   color: #17212b;
