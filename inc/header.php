@@ -22,7 +22,7 @@ if ($brandOverrides && $brandOverrides['colors'] !== 'portal') {
 }
 $primaryRgb = implode(',', array_map('hexdec', str_split(substr($headerBrand['primary_color'], 1), 2)));
 $mainLinks = ['projects' => ['folder2-open', 'Projekte'], 'devices' => ['lightning-charge', 'Geräte'], 'trash' => ['trash3', 'Papierkorb']];
-if (($user['role'] ?? '') === 'admin') $mainLinks['users'] = ['person-gear', 'Nutzer'];
+if (($user['role'] ?? '') === 'admin') $mainLinks['users'] = ['person-gear', 'Team'];
 function nav_active(string $page, string $active): string { return $page === $active ? ' active' : ''; }
 $basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
 if ($basePath === '') { $basePath = ''; }

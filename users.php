@@ -91,10 +91,10 @@ $users = $portalConfig === null
 $roleAccounts = db()->query('SELECT id, name, email, role, portal_identity, portal_username FROM users'
     . ($portalConfig === null ? ' WHERE portal_identity IS NOT NULL' : '') . ' ORDER BY name, id')->fetchAll();
 $activeAdmins = array_map('intval', db()->query("SELECT id FROM users WHERE role = 'admin' AND active = 1")->fetchAll(PDO::FETCH_COLUMN));
-$pageTitle = 'Nutzerverwaltung'; $activePage = 'users'; require __DIR__ . '/inc/header.php';
+$pageTitle = 'Team'; $activePage = 'users'; require __DIR__ . '/inc/header.php';
 ?>
 <main class="container py-4 flex-grow-1">
-  <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">Nutzerverwaltung</h1></div>
+  <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">Team</h1></div>
   <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
   <?php if ($success): ?><div class="alert alert-success"><?= e($success) ?></div><?php endif; ?>
   <?php if ($syncError): ?><div class="alert alert-warning">Portalkonten konnten gerade nicht synchronisiert werden.</div><?php endif; ?>
