@@ -150,9 +150,9 @@ body > main.container.system-page { max-width: 960px; }
 }
 .app-navbar button.nav-link { border: 0; background: transparent; }
 .app-navbar .nav-link:is(:hover, :focus-visible, .active) {
-  background: color-mix(in srgb, var(--brand-header-ink) 14%, transparent);
+  text-decoration: underline;
+  text-underline-offset: .25em;
 }
-.app-navbar .nav-link.active { font-weight: 600; }
 .app-navbar .navbar-toggler { color: var(--brand-header-ink); padding: .3rem .6rem; }
 .app-navbar .header-logo { height: 36px; max-width: 120px; }
 .nav-profile-initial {
