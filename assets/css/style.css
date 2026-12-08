@@ -217,7 +217,7 @@ body > main.container.system-page { max-width: 960px; }
 .device-choice-options + button, [data-device-choice] .form-select { overflow-wrap: anywhere; }
 
 .archive-card { container-type: inline-size; min-width: 0; }
-.archive-name > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.archive-name > :is(span, a) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .archive-table { width: 100%; table-layout: fixed; }
 .archive-table .archive-date { width: 10.5rem; }
 .archive-table .archive-content { width: 13.5rem; }

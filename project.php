@@ -134,7 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'archive_project') {
         if ($canManage && !$isArchived) {
             db()->prepare('UPDATE projects SET archived_at = NOW() WHERE id = ?')->execute([$projectId]);
-            header('Location: projects?archived=1'); exit;
+            header('Location: archive?archived=1'); exit;
         }
         $shareError = 'Projekt konnte nicht archiviert werden.';
     }
@@ -168,7 +168,7 @@ $allTags = all_project_tags();
 $currentProjectTags = project_tags($projectId);
 $currentProjectTagIds = array_map(fn($t) => (int)$t['id'], $currentProjectTags);
 $renderShareQr = !empty($project['public_share_enabled']) && !empty($project['public_share_token']);
-$pageTitle = $project['name'] . ' · Planung'; $activePage = 'projects'; $pageScript = 'assets/js/app.js'; require __DIR__ . '/inc/header.php';
+$pageTitle = $project['name'] . ' · Planung'; $activePage = $isArchived ? 'archive' : 'projects'; $pageScript = 'assets/js/app.js'; require __DIR__ . '/inc/header.php';
 ?>
 <script>window.APP_PROJECT_ID = <?= (int)$project['id'] ?>; window.APP_CAN_EDIT = <?= $canEdit ? 'true' : 'false' ?>; window.APP_PROJECT_ARCHIVED = <?= $isArchived ? 'true' : 'false' ?>;</script>
 <main class="container py-4 flex-grow-1 project-workspace">

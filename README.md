@@ -93,3 +93,9 @@ Anschlüsse werden beim Hinzufügen eines Geräts im Projekt gespeichert und bei
 ```sh
 php tests/auto-planner.php
 ```
+
+## Projektarchiv und Suche
+
+Archivierte Projekte stehen auf der eigenen Seite **Archiv** in der Hauptnavigation. Dort lassen sie sich durchsuchen, öffnen und mit Verwaltungsrechten reaktivieren. Auf der Projektstartseite zeigt die Suche passende aktive und archivierte Projekte; archivierte Treffer erscheinen separat als **Treffer im Archiv**. Ohne Suchbegriff bleiben sie auf der Startseite ausgeblendet. Beide Suchen berücksichtigen Name, Kunde, Techniker, Besitzer und Tags und zeigen nur Projekte mit eigener Berechtigung. Gelöschte Projekte bleiben im Papierkorb.
+
+Bei manuellen Nginx-Routen `/archive` auf `archive.php` abbilden.

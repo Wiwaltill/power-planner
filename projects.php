@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
+$archiveView = $archiveView ?? false;
 $user = require_login();
 ensure_schema();
 
@@ -22,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $project = user_project($projectId, (int)$user['id']);
         if ($project && project_can_manage($project)) {
             db()->prepare('UPDATE projects SET archived_at = NOW() WHERE id = ?')->execute([$projectId]);
-            header('Location: projects?archived=1'); exit;
+            header('Location: archive?archived=1'); exit;
         }
         header('Location: projects?archive_error=1'); exit;
     }
@@ -30,11 +31,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'unarchive') {
         $projectId = (int)($_POST['project_id'] ?? 0);
         $project = user_project($projectId, (int)$user['id'], true);
-        if ($project && project_can_manage_archived($project)) {
-            db()->prepare('UPDATE projects SET archived_at = NULL WHERE id = ?')->execute([$projectId]);
-            header('Location: projects?unarchived=1'); exit;
+        if ($project && empty($project['deleted_at']) && !empty($project['archived_at']) && project_can_manage_archived($project)) {
+            db()->prepare('UPDATE projects SET archived_at = NULL WHERE id = ? AND deleted_at IS NULL')->execute([$projectId]);
+            header('Location: ' . ($archiveView ? 'archive' : 'projects') . '?unarchived=1'); exit;
         }
-        header('Location: projects?archive_error=1'); exit;
+        header('Location: ' . ($archiveView ? 'archive' : 'projects') . '?archive_error=1'); exit;
     }
 
     if ($action === 'leave_share') {
@@ -132,28 +133,43 @@ try {
     $dashboardStats['users'] = (($user['role'] ?? '') === 'admin') ? (int)db()->query('SELECT COUNT(*) FROM users WHERE active = 1')->fetchColumn() : null;
 } catch (Throwable $e) {}
 
-$pageTitle = 'Projekte';
-$activePage = 'projects';
+$pageTitle = $archiveView ? 'Archiv' : 'Projekte';
+$activePage = $archiveView ? 'archive' : 'projects';
+$pageScript = 'assets/js/projects.js';
 require __DIR__ . '/inc/header.php';
 ?>
-<main class="container py-4 flex-grow-1">
+<main class="container py-4 flex-grow-1" data-project-view="<?= $archiveView ? 'archive' : 'active' ?>">
 
+  <?php if (!$archiveView): ?>
   <div class="row g-3 mb-4">
     <div class="col-6 col-lg-3"><div class="card p-3"><div class="small text-muted">Aktive Projekte</div><div class="h3 mb-0"><?= (int)$dashboardStats['active'] ?></div></div></div>
-    <div class="col-6 col-lg-3"><div class="card p-3"><div class="small text-muted">Archivierte Projekte</div><div class="h3 mb-0"><?= (int)$dashboardStats['archived'] ?></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card p-3"><a class="small text-muted" href="<?= e(app_url('archive')) ?>">Archivierte Projekte</a><div class="h3 mb-0"><?= (int)$dashboardStats['archived'] ?></div></div></div>
     <div class="col-6 col-lg-3"><div class="card p-3"><div class="small text-muted">Öffentliche Freigaben</div><div class="h3 mb-0"><?= (int)$dashboardStats['public'] ?></div></div></div>
     <div class="col-6 col-lg-3"><div class="card p-3"><div class="small text-muted">Geräte</div><div class="h3 mb-0"><?= (int)$dashboardStats['devices'] ?></div></div></div>
   </div>
+  <?php endif; ?>
   <?php if (isset($_GET['deleted'])): ?><div class="alert alert-success">Projekt wurde in den Papierkorb verschoben.</div><?php endif; ?>
   <?php if (isset($_GET['restored'])): ?><div class="alert alert-success">Projekt wurde wiederhergestellt.</div><?php endif; ?>
   <?php if (isset($_GET['purged'])): ?><div class="alert alert-success">Projekt wurde endgültig gelöscht.</div><?php endif; ?>
   <?php if (isset($_GET['delete_error'])): ?><div class="alert alert-danger">Projekt konnte nicht gelöscht werden. Bitte prüfe die Bestätigung.</div><?php endif; ?>
   <?php if (isset($_GET['archived'])): ?><div class="alert alert-success">Projekt wurde archiviert.</div><?php endif; ?>
   <?php if (isset($_GET['unarchived'])): ?><div class="alert alert-success">Projekt wurde reaktiviert.</div><?php endif; ?>
+  <?php if (isset($_GET['archive_error'])): ?><div class="alert alert-danger">Archivstatus konnte nicht geändert werden. Bitte prüfe deine Berechtigung.</div><?php endif; ?>
   <?php if (isset($_GET['duplicate_error'])): ?><div class="alert alert-danger">Projekt konnte nicht dupliziert werden.</div><?php endif; ?>
   <?php if (isset($_GET['share_removed'])): ?><div class="alert alert-success">Freigabe wurde entfernt. Das geteilte Projekt wird nicht mehr angezeigt.</div><?php endif; ?>
   <?php if (isset($_GET['share_remove_error'])): ?><div class="alert alert-danger">Freigabe konnte nicht entfernt werden.</div><?php endif; ?>
   <?php if (isset($_GET['import_error'])): ?><div class="alert alert-danger">Projekt konnte nicht importiert werden. Bitte prüfe die JSON-Datei.</div><?php endif; ?>
+  <?php if ($archiveView): ?>
+    <section class="card p-4 archive-card">
+      <div class="d-flex justify-content-between align-items-center gap-2 mb-3"><h1 class="h3 mb-0">Archiv</h1><a class="btn btn-outline-secondary" href="<?= e(app_url('projects')) ?>">Aktive Projekte</a></div>
+      <label class="form-label" for="projectSearch">Archiv durchsuchen</label>
+      <input class="form-control mb-3" type="search" id="projectSearch" placeholder="Name, Kunde, Techniker, Besitzer oder Tags …">
+      <?php if (!$archivedProjects): ?><p class="text-body-secondary mb-0">Keine archivierten Projekte.</p><?php else: ?>
+        <?php require __DIR__ . '/inc/project-archive-list.php'; ?>
+      <?php endif; ?>
+      <p class="text-body-secondary mt-3 mb-0" id="projectSearchEmpty" role="status" hidden>Keine passenden Projekte gefunden.</p>
+    </section>
+  <?php else: ?>
   <div class="row g-4">
     <div class="col-lg-4">
       <div class="card p-4 planner-form-card">
@@ -193,9 +209,11 @@ require __DIR__ . '/inc/header.php';
     <div class="col-lg-8">
       <div class="card p-4">
         <h2 class="h4 mb-3">Meine Projekte</h2>
-        <input class="form-control mb-3" id="projectSearch" placeholder="Projekte suchen nach Name, Kunde, Techniker, Besitzer oder Tags...">
+        <input class="form-control mb-2" type="search" id="projectSearch" aria-label="Aktive und archivierte Projekte durchsuchen" placeholder="Aktive Projekte und Archiv durchsuchen …">
+        <p class="small text-body-secondary mb-3">Suche nach Name, Kunde, Techniker, Besitzer oder Tags – einschließlich Archiv.</p>
+        <p class="text-body-secondary" id="projectSearchEmpty" role="status" hidden>Keine passenden Projekte gefunden.</p>
         <?php if (!$projects): ?>
-          <p class="text-muted mb-0">Noch keine Projekte vorhanden.</p>
+          <p class="text-muted mb-0" id="activeProjectsEmpty">Noch keine aktiven Projekte vorhanden.</p>
         <?php else: ?>
           <div class="list-group list-group-flush">
             <?php foreach ($projects as $p): ?>
@@ -246,47 +264,14 @@ require __DIR__ . '/inc/header.php';
         <?php endif; ?>
       </div>
 
-      <div class="card p-4 mt-4 archive-card">
-        <h2 class="h4 mb-3"><i class="bi bi-archive me-2"></i>Archiv</h2>
-        <?php if (!$archivedProjects): ?>
-          <p class="text-muted mb-0">Keine archivierten Projekte.</p>
-        <?php else: ?>
-          <table class="table align-middle archive-table mb-0"><thead><tr><th>Projekt</th><th class="archive-date">Archiviert am</th><th class="archive-content">Inhalt</th><th class="archive-actions text-end">Aktion</th></tr></thead><tbody>
-          <?php foreach ($archivedProjects as $p): ?>
-            <tr>
-              <td class="fw-semibold archive-name" data-label="Projekt"><span title="<?= e($p['name']) ?>"><?= e($p['name']) ?></span></td>
-              <td data-label="Archiviert am"><?= e($p['archived_at']) ?></td>
-              <td data-label="Inhalt"><?= (int)$p['circuits'] ?> Stromkreis<?= (int)$p['circuits'] === 1 ? '' : 'e' ?> · <?= (int)$p['items'] ?> Position<?= (int)$p['items'] === 1 ? '' : 'en' ?></td>
-              <td class="text-end" data-label="Aktion">
-                <div class="d-flex flex-nowrap justify-content-end gap-2">
-                  <a class="btn btn-sm btn-outline-primary" href="<?= e(app_url('project?id=' . (int)$p['id'])) ?>">Öffnen</a>
-                  <?php if (project_can_manage_archived($p)): ?>
-                    <form method="post" class="m-0"><?= csrf_field() ?><input type="hidden" name="action" value="unarchive"><input type="hidden" name="project_id" value="<?= (int)$p['id'] ?>"><button class="btn btn-sm btn-outline-success">Reaktivieren</button></form>
-                  <?php endif; ?>
-                </div>
-              </td>
-            </tr>
-          <?php endforeach; ?>
-          </tbody></table>
-        <?php endif; ?>
-      </div>
+      <section class="card p-4 mt-4 archive-card" id="archiveSearchResults" aria-labelledby="archiveSearchTitle" hidden>
+        <h2 class="h4 mb-2" id="archiveSearchTitle">Treffer im Archiv</h2>
+        <p class="small text-body-secondary">Archivierte Projekte sind schreibgeschützt. <a href="<?= e(app_url('archive')) ?>">Zum gesamten Archiv</a></p>
+        <?php require __DIR__ . '/inc/project-archive-list.php'; ?>
+      </section>
     </div>
   </div>
+  <?php endif; ?>
 </main>
-
-<script>
-document.addEventListener('DOMContentLoaded', function(){
-  const input = document.getElementById('projectSearch');
-  if (!input) return;
-  const normalize = value => String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  input.addEventListener('input', function(){
-    const q = normalize(this.value.trim());
-    document.querySelectorAll('.project-list-row').forEach(row => {
-      const haystack = normalize((row.dataset.search || '') + ' ' + row.innerText);
-      row.classList.toggle('d-none', !!q && !haystack.includes(q));
-    });
-  });
-});
-</script>
 
 <?php require __DIR__ . '/inc/footer.php'; ?>
