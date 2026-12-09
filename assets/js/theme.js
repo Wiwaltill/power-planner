@@ -26,6 +26,7 @@
 
   apply();
   document.addEventListener('DOMContentLoaded', apply);
+  document.addEventListener('app:navigate', apply);
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-theme]');
     if (!button || !Object.hasOwn(icons, button.dataset.theme)) return;

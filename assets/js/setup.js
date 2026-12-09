@@ -1,5 +1,5 @@
 (() => {
-  document.addEventListener('submit', async event => {
+  document.body.addEventListener('submit', async event => {
     const form = event.target.closest('form[data-setup-check]');
     if (!form) return;
     event.preventDefault();

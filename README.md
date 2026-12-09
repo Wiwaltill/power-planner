@@ -99,3 +99,15 @@ php tests/auto-planner.php
 Archivierte Projekte stehen auf der eigenen Seite **Archiv** in der Hauptnavigation. Dort lassen sie sich durchsuchen, öffnen und mit Verwaltungsrechten reaktivieren. Auf der Projektstartseite zeigt die Suche passende aktive und archivierte Projekte; archivierte Treffer erscheinen separat als **Treffer im Archiv**. Ohne Suchbegriff bleiben sie auf der Startseite ausgeblendet. Beide Suchen berücksichtigen Name, Kunde, Techniker, Besitzer und Tags und zeigen nur Projekte mit eigener Berechtigung. Gelöschte Projekte bleiben im Papierkorb.
 
 Bei manuellen Nginx-Routen `/archive` auf `archive.php` abbilden.
+
+## Grafische Freigabe und Druck
+
+Die öffentliche Web-Freigabe zeigt alle Stromkreise mit drei Phasenkarten, Lastbalken, Stromstärke, Leistung, Anschlüssen und Geräteblöcken. Die Darstellung bleibt schreibgeschützt. **Aktualisieren** lädt den aktuellen Stand ohne vollständiges Seitenneuladen. Passwortschutz, Ablaufdatum und Deaktivierung gelten weiterhin. Die grafischen Phasenkarten werden auch in der Druck-/PDF-Ansicht verwendet; Lastsummen berücksichtigen die jeweilige Gerätespannung. Lange Pläne dürfen über mehrere Druckseiten laufen.
+
+## Bedienung ohne Seitenneuladen
+
+Die normale Navigation und Formularaktionen auf Projekte, Archiv, Projekt, Geräte, Team, Profil, System, Papierkorb, Aufbau und öffentlicher Freigabe laden ihre Inhalte asynchron. Bestehende API-Aktionen bleiben erhalten. Bestätigungsdialoge, Dateiimporte, Browser-Zurück und der aktive Projekt-Reiter werden berücksichtigt. Bei Netzwerk- oder Serverfehlern bleibt die bisherige Ansicht erhalten. Ohne JavaScript funktionieren Links und klassische Formulare weiter. Anmeldung/Abmeldung, Downloads und Wartungsseiten wie Backup und Updater behalten ihren normalen Ablauf.
+
+```sh
+php tests/phase-overview.php
+```

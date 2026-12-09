@@ -1,3 +1,4 @@
+(() => {
 const apiBase = (window.APP_BASE_PATH || '') + '/api';
 const apiUrl = apiBase + '/devices';
 const settingsUrl = apiBase + '/settings';
@@ -222,3 +223,5 @@ if(csvFile) csvFile.addEventListener('change', async e => {
   } catch(err){ AppUI.error(err.message || 'CSV-Import fehlgeschlagen.'); }
   finally{ e.target.value=''; }
 });
+
+})();

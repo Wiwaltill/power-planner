@@ -100,11 +100,12 @@
     });
     if (ok) {
       form.dataset.confirmed = '1';
-      form.submit();
+      form.requestSubmit(event.submitter || undefined);
     }
   });
 
-  function apiFetch(url, options = {}) {
+  let pending = 0;
+  async function apiFetch(url, options = {}) {
     const headers = new Headers(options.headers);
     const method = (options.method || 'GET').toUpperCase();
     if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
@@ -113,11 +114,14 @@
       }
       headers.set('X-CSRF-Token', document.querySelector('meta[name="csrf-token"]').content);
     }
-    return fetch(url, {credentials: 'same-origin', ...options, headers});
+    pending++;
+    try { return await fetch(url, {credentials: 'same-origin', ...options, headers}); }
+    finally { pending--; }
   }
 
   window.AppUI = {
     apiFetch,
+    get pending() { return pending; },
     notice,
     success: msg => notice(msg, 'success', 'Erfolg'),
     error: msg => notice(msg, 'danger', 'Fehler'),

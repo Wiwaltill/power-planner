@@ -61,7 +61,7 @@ $currentAvatarUrl = $user ? profile_avatar_url($user, $headerPortal) : '';
   <script>window.APP_BASE_PATH = <?= json_encode($basePath, JSON_UNESCAPED_SLASHES) ?>;</script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
-  <style>
+  <style data-brand-style>
     :root {
       --brand-primary: <?= e($headerBrand['primary_color']) ?>;
       --brand-primary-rgb: <?= e($primaryRgb) ?>;

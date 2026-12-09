@@ -1,3 +1,4 @@
+(() => {
 const projectId = window.APP_PROJECT_ID;
 const canEditProject = window.APP_CAN_EDIT !== false;
 const phases = ['L1','L2','L3'];
@@ -99,7 +100,20 @@ function renderProjectDevices(){
   els.projectDeviceRows.innerHTML = plan.length ? plan.map(i=>`<tr><td><strong>${esc(i.brand?i.brand+' · '+i.name:i.name)}</strong><div class="small-muted">${esc(i.remarks||'Keine Bemerkung')}</div></td><td>${esc(i.category||'-')}</td><td>${esc(circuitName(i.circuit_id))}</td><td><span class="badge text-bg-dark">${esc(i.phase)}</span></td><td>${i.quantity}</td><td>${fmtW(itemWatts(i))}<div class="small-muted">${fmtA(itemAmps(i))}</div></td><td>${canEditProject ? `<button class="btn btn-sm btn-outline-danger" onclick="removeItem(${i.id})"><i class="bi bi-trash3 me-1"></i>Entfernen</button>` : '<span class="text-muted small">Nur Lesen</span>'}</td></tr>`).join('') : '<tr><td colspan="7" class="text-center text-muted py-4">Noch keine Geräte im Projekt.</td></tr>';
 }
 
-function renderPrint(){ const totals=phaseTotals(); els.printSummary.innerHTML=`<div class="print-summary">${phases.map(p=>`<div class="print-summary-card"><div class="print-phase-name">${p}</div>${fmtW(totals[p].w)}<br>${fmtA(totals[p].a)}</div>`).join('')}</div>`; els.printPhaseTables.innerHTML=circuits.map(c=>`<h2>${esc(c.name)}</h2>`+phases.map(p=>`<h3>${p}</h3><table class="print-table"><tbody>${plan.filter(i=>Number(i.circuit_id)===Number(c.id)&&i.phase===p).map(i=>`<tr><td>${esc(i.name)}</td><td>${i.quantity}</td><td>${fmtW(itemWatts(i))}</td><td>${fmtA(itemAmps(i))}</td></tr>`).join('')||'<tr><td>Keine Geräte</td></tr>'}</tbody></table>`).join('')).join(''); els.printRows.innerHTML=plan.map(i=>`<tr><td>${esc(i.name)}</td><td>${esc(i.brand||'')}</td><td>${i.quantity}</td><td>${esc(circuitName(i.circuit_id))}</td><td>${i.phase}</td><td>${fmtW(itemWatts(i))}</td><td>${fmtA(itemAmps(i))}</td><td>${esc(i.remarks||'')}</td></tr>`).join(''); }
+function renderPrint(){
+  els.printSummary.innerHTML = '';
+  els.printPhaseTables.innerHTML = circuits.map(c => {
+    const limit = Math.max(.01, Number(c.amp_limit || 16));
+    return `<section class="circuit-visual mb-4"><h2 class="h4 mb-3">${esc(c.name)} <span class="small text-body-secondary">· ${fmtA(limit)} pro Phase</span></h2><div class="phase-visual-grid">${phases.map(phase => {
+      const rows = plan.filter(i => Number(i.circuit_id) === Number(c.id) && i.phase === phase);
+      const amps = rows.reduce((a,i)=>a+itemAmps(i),0), watts = rows.reduce((a,i)=>a+itemWatts(i),0), quantity = rows.reduce((a,i)=>a+Number(i.quantity),0);
+      const state = amps > limit ? 'danger' : amps >= limit*.8 ? 'warning' : 'normal';
+      return `<section class="phase-visual phase-visual-${state}"><header class="phase-visual-header"><div class="d-flex justify-content-between"><h3 class="h4 mb-0">${phase}</h3><span>${quantity} Geräte</span></div><strong class="phase-value">${fmtA(amps)}</strong><div>${fmtW(watts)} · ${Math.round(amps/limit*100)} %${state==='danger'?' · Überlast':''}</div><div class="progress mt-2"><div class="progress-bar bg-${state==='normal'?'primary':state}" style="width:${Math.min(100,amps/limit*100)}%"></div></div></header><div class="phase-visual-items">${rows.map(i=>`<article class="phase-visual-item"><strong>${i.quantity} × ${esc(i.brand?i.brand+' · '+i.name:i.name)}</strong><div class="small-muted">${esc(i.connector||'Anschluss unbekannt')} · ${fmtW(itemWatts(i))} · ${i.voltage_v} V</div>${i.remarks?`<div class="plan-remarks mt-2">${esc(i.remarks)}</div>`:''}</article>`).join('') || '<p>Keine Geräte</p>'}</div></section>`;
+    }).join('')}</div></section>`;
+  }).join('');
+  els.printRows.innerHTML = '';
+}
+
 function render(){ renderCircuitSelects(); renderDeviceSelect(); renderPhaseBoards(); renderRows(); renderProjectMetrics(); renderProjectDevices(); renderPrint(); }
 async function loadAll(){
   const [library, snapshot] = await Promise.all([getJson(api.devices), getJson(`${apiBase}/plan-state?project_id=${projectId}`)]);
@@ -131,7 +145,7 @@ els.addCircuit.addEventListener('click', createCircuit);
 els.newCircuitName.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); createCircuit(); } });
 els.deleteCircuit.addEventListener('click',async()=>{ if(!canEditProject){ AppUI.warning('Archivierte oder schreibgeschützte Projekte können nicht bearbeitet werden.'); return; } if(!(await AppUI.confirm('Stromkreis löschen? Zugeordnete Planpositionen werden entfernt.', {title:'Stromkreis löschen', confirmText:'Löschen'})))return; const r=await AppUI.apiFetch(`${api.circuits}&id=${activeCircuit}`,{method:'DELETE',credentials:'same-origin'}); const res=await r.json(); if(!r.ok){ AppUI.error(res.error); return; } activeCircuit=null; await loadAll(); });
 els.deviceSearch.addEventListener('input',renderDeviceSelect); els.categoryFilter.addEventListener('change',renderDeviceSelect);
-els.exportPdf.addEventListener('click',()=>{ renderPrint(); window.print(); });
+els.exportPdf.addEventListener('click',async()=>{ els.exportPdf.disabled = true; try { await loadAll(); renderPrint(); window.print(); } catch(error) { AppUI.error('Druckansicht konnte nicht aktualisiert werden: ' + error.message); } finally { els.exportPdf.disabled = false; } });
 els.exportCsv.addEventListener('click',()=>{ const rows=[['Gerät','Marke','Anzahl','Stromkreis','Phase','Watt','Ampere','Bemerkung'],...plan.map(i=>[i.name,i.brand,i.quantity,circuitName(i.circuit_id),i.phase,itemWatts(i),itemAmps(i).toFixed(2),i.remarks||''])]; const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='stromplan.csv'; a.click(); });
 els.autoDistribute.addEventListener('click',async()=>{ if(!canEditProject){ AppUI.warning('Archivierte oder schreibgeschützte Projekte können nicht bearbeitet werden.'); return; } const current=plan.filter(i=>Number(i.circuit_id)===Number(activeCircuit)); let totals={L1:0,L2:0,L3:0}; for(const i of current.sort((a,b)=>itemWatts(b)-itemWatts(a))){ const phase=phases.reduce((min,p)=>totals[p]<totals[min]?p:min,'L1'); totals[phase]+=itemAmps(i); await sendJson(`${api.items}&id=${i.id}`,'PATCH',{phase}); } await loadAll(); });
 let autoPlanPreview = null;
@@ -192,7 +206,7 @@ $('applyAutoPlan').addEventListener('click', async () => {
 els.clearPlan.addEventListener('click',async()=>{ if(!canEditProject){ AppUI.warning('Archivierte oder schreibgeschützte Projekte können nicht bearbeitet werden.'); return; } if(await AppUI.confirm('Gesamten Plan leeren?', {title:'Plan leeren', confirmText:'Leeren'})){ await AppUI.apiFetch(`${api.items}&all=1`,{method:'DELETE',credentials:'same-origin'}); await loadAll(); }});
 
 function initProjectTabs(){
-  const tabs = document.querySelectorAll('#projectTabs [data-bs-toggle="pill"]');
+  const tabs = document.querySelectorAll('#projectTabs [data-bs-toggle="tab"]');
   if(!tabs.length || typeof bootstrap === 'undefined') return;
   const activateFromHash = () => {
     const hash = window.location.hash;
@@ -210,4 +224,8 @@ initProjectTabs();
 
 loadAll();
 
-if(!canEditProject){ document.addEventListener('DOMContentLoaded',()=>{ ['loadForm','addCircuit','deleteCircuit','autoDistribute','autoPlan','clearPlan'].forEach(id=>{ const el=document.getElementById(id); if(el) el.disabled = true; }); document.querySelectorAll('#loadForm input,#loadForm select,#loadForm textarea,#loadForm button').forEach(el=>el.disabled=true); }); }
+if(!canEditProject){ (()=>{ ['loadForm','addCircuit','deleteCircuit','autoDistribute','autoPlan','clearPlan'].forEach(id=>{ const el=document.getElementById(id); if(el) el.disabled = true; }); document.querySelectorAll('#loadForm input,#loadForm select,#loadForm textarea,#loadForm button').forEach(el=>el.disabled=true); })(); }
+
+Object.assign(window, {updateQuantity, updateRemarks, removeItem});
+
+})();

@@ -59,7 +59,7 @@
     form.addEventListener('change', updateFields);
     updateFields();
   });
-  document.addEventListener('input',event=>{
+  document.body.addEventListener('input',event=>{
     const form=event.target.closest('[data-brand-form]');if(!form)return;
     const preview=form.querySelector('[data-brand-preview]');if(!preview)return;
     const color=form.elements.header_color.value;

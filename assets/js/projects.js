@@ -24,6 +24,6 @@
     if (activeEmpty) activeEmpty.hidden = !!query;
   };
   input.addEventListener('input', filter);
-  window.addEventListener('pageshow', filter);
+  window.addEventListener('pageshow', filter, {signal: window.AppNavigation?.signal});
   filter();
 })();

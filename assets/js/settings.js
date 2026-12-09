@@ -1,3 +1,4 @@
+(() => {
 const apiSettings = (window.APP_BASE_PATH || '') + '/api/settings';
 const tagColorLabels = {secondary:'Grau', primary:'Blau', success:'Grün', warning:'Gelb', danger:'Rot', info:'Hellblau', dark:'Dunkel'};
 const tagColors = ['secondary','primary','success','warning','danger','info','dark'];
@@ -60,7 +61,7 @@ document.querySelectorAll('[data-form]').forEach(form => form.addEventListener('
     await loadSettings();
   } catch(err) { AppUI.error(err.message); }
 }));
-document.addEventListener('change', event => {
+document.body.addEventListener('change', event => {
   const select = event.target.closest('[data-color], [data-color-edit]');
   if (select) updateTagPreview(select);
 });
@@ -68,3 +69,5 @@ document.querySelectorAll('[data-color]').forEach(updateTagPreview);
 window.saveSetting = saveSetting;
 window.deleteSetting = deleteSetting;
 loadSettings().catch(err => AppUI.error(err.message));
+
+})();
