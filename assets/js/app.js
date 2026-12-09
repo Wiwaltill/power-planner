@@ -111,7 +111,7 @@ function renderPrint(){
       return `<section class="phase-visual phase-visual-${state}"><header class="phase-visual-header"><div class="d-flex justify-content-between"><h3 class="h4 mb-0">${phase}</h3><span>${quantity} Geräte</span></div><strong class="phase-value">${fmtA(amps)}</strong><div>${fmtW(watts)} · ${Math.round(amps/limit*100)} %${state==='danger'?' · Überlast':''}</div><div class="progress mt-2"><div class="progress-bar bg-${state==='normal'?'primary':state}" style="width:${Math.min(100,amps/limit*100)}%"></div></div></header><div class="phase-visual-items">${rows.map(i=>`<article class="phase-visual-item"><strong>${i.quantity} × ${esc(i.brand?i.brand+' · '+i.name:i.name)}</strong><div class="small-muted">${esc(i.connector||'Anschluss unbekannt')} · ${fmtW(itemWatts(i))} · ${i.voltage_v} V</div>${i.remarks?`<div class="plan-remarks mt-2">${esc(i.remarks)}</div>`:''}</article>`).join('') || '<p>Keine Geräte</p>'}</div></section>`;
     }).join('')}</div></section>`;
   }).join('');
-  els.printRows.innerHTML = '';
+  els.printRows.innerHTML = plan.map(i => `<tr><td>${esc(i.name)}</td><td>${esc(i.brand || '')}</td><td>${i.quantity}</td><td>${esc(circuitName(i.circuit_id))}</td><td>${esc(i.phase)}</td><td>${esc(i.connector || '')}</td><td>${fmtW(itemWatts(i))}</td><td>${fmtA(itemAmps(i))}</td><td>${esc(i.remarks || '')}</td></tr>`).join('') || '<tr><td colspan="9">Keine Geräte im Projekt.</td></tr>';
 }
 
 function render(){ renderCircuitSelects(); renderDeviceSelect(); renderPhaseBoards(); renderRows(); renderProjectMetrics(); renderProjectDevices(); renderPrint(); }

@@ -4,9 +4,13 @@ require_once __DIR__ . '/inc/helpers.php';
 require_once __DIR__ . '/inc/phase-overview.php';
 ensure_schema();
 header('Referrer-Policy: no-referrer');
+$liveRequest = ($_GET['live'] ?? '') === '1';
+header('Cache-Control: private, no-store');
+header('Vary: Cookie');
 $token = trim((string)($_GET['token'] ?? ''));
 $project = public_project_by_token($token);
 if (!$project) {
+    if ($liveRequest) json_response(['access' => false, 'error' => 'Dieser Web-Link ist nicht mehr verfügbar.'], 404);
     http_response_code(404);
     $pageTitle = 'Projekt nicht gefunden'; $activePage = '';
     require __DIR__ . '/inc/header.php';
@@ -29,6 +33,7 @@ if (public_project_requires_password($project)) {
         }
     }
     if (!$ok) {
+        if ($liveRequest) json_response(['access' => false, 'error' => 'Bitte den Web-Link erneut öffnen und das aktuelle Passwort eingeben.'], 403);
         $pageTitle = $project['name'] . ' · Passwort erforderlich'; $activePage = '';
         require __DIR__ . '/inc/header.php';
         echo '<main class="container py-5 flex-grow-1"><div class="row justify-content-center"><div class="col-md-5"><div class="card p-4"><h1 class="h4 mb-3">Passwort erforderlich</h1>';
@@ -48,10 +53,14 @@ $stmt->execute([$projectId]);
 $items = $stmt->fetchAll();
 $currentProjectTags = project_tags($projectId);
 db()->commit();
-$pageTitle = $project['name'] . ' · Öffentliche Ansicht'; $activePage = '';
+$version = hash('sha256', json_encode([array_intersect_key($project, array_flip(['name','client','technician','status','archived_at'])), $circuits, $items, $currentProjectTags], JSON_THROW_ON_ERROR));
+if ($liveRequest && hash_equals($version, (string)($_GET['version'] ?? ''))) json_response(['version' => $version]);
+$pageTitle = $project['name'] . ' · Öffentliche Ansicht'; $activePage = ''; $pageScript = 'assets/js/public-project.js';
+if ($liveRequest) ob_start();
 require __DIR__ . '/inc/header.php';
+if ($liveRequest) ob_clean();
 ?>
-<main class="container py-4 flex-grow-1 public-workspace">
+<main class="container py-4 flex-grow-1 public-workspace" data-live-version="<?= e($version) ?>" data-live-url="<?= e(app_url('public-project?token=' . urlencode($token))) ?>">
   <div class="d-flex flex-wrap gap-3 justify-content-between align-items-start mb-4">
     <div>
       <div class="badge text-bg-info mb-2"><i class="bi bi-globe2 me-1"></i>Öffentliche Projektansicht</div>
@@ -61,6 +70,7 @@ require __DIR__ . '/inc/header.php';
     <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-secondary" href="<?= e(app_url('public-project?token=' . urlencode($token))) ?>">Aktualisieren</a><button class="btn btn-outline-primary" type="button" onclick="window.print()"><i class="bi bi-printer me-1"></i>Drucken / PDF</button></div>
   </div>
 
+  <p class="small text-body-secondary" data-live-status role="status" aria-live="polite">Automatische Aktualisierung aktiv</p>
   <div class="public-phase-overview"><?php render_phase_overview($circuits, $items); ?></div>
 
   <div class="card p-4">
@@ -104,8 +114,10 @@ require __DIR__ . '/inc/header.php';
     </div>
 
     <?php render_phase_overview($circuits, $items); ?>
+    <?php render_print_device_list($circuits, $items); ?>
 
   </section>
 
 </main>
-<?php $renderShareQr = true; require __DIR__ . '/inc/footer.php'; ?>
+<?php if ($liveRequest) { $html = ob_get_clean(); json_response(['version' => $version, 'html' => $html, 'title' => $pageTitle]); }
+$renderShareQr = true; require __DIR__ . '/inc/footer.php'; ?>

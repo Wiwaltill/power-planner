@@ -14,3 +14,9 @@ foreach (['2,00 A','1,00 A','8,70 A','Überlast','Anschluss unbekannt','Keine Ge
 if (str_contains($html,'<script>') || str_contains($html,'<form') || str_contains($html,'draggable=')) throw new RuntimeException('Public overview must be escaped and read-only');
 if (substr_count($html,'class="phase-visual phase-visual-')!==6) throw new RuntimeException('Each circuit needs three phases');
 echo "PASS phase cards: per-device voltages, quantity totals, overloads, empty phases, connectors, escaping and read-only rendering\n";
+
+ob_start(); render_print_device_list($circuits,$items); $list=ob_get_clean();
+foreach (['Geräteliste','TRUE1','Bühne &lt;A&gt;','2,00 A','8,70 A','Links &lt;script&gt;'] as $value) {
+ if (!str_contains($list,$value)) throw new RuntimeException('Missing print detail: '.$value);
+}
+echo "PASS printed device list: circuit, phase, connector, correct current and escaped remarks\n";

@@ -35,3 +35,16 @@ function render_phase_overview(array $circuits, array $items): void {
     }
     if (!$circuits) echo '<p class="text-body-secondary">Keine Stromkreise vorhanden.</p>';
 }
+
+function render_print_device_list(array $circuits, array $items): void {
+    $names = array_column($circuits, 'name', 'id');
+    ?>
+    <h2 class="print-section-title">Geräteliste</h2>
+    <table class="print-table"><thead><tr><th>Gerät</th><th>Marke</th><th>Anzahl</th><th>Stromkreis</th><th>Phase</th><th>Anschluss</th><th>Leistung</th><th>Strom</th><th>Bemerkung</th></tr></thead><tbody>
+    <?php foreach ($items as $item): $watts = (float)$item['power_w'] * (int)$item['quantity']; ?>
+      <tr><td><?= e($item['name']) ?></td><td><?= e($item['brand']) ?></td><td><?= (int)$item['quantity'] ?></td><td><?= e($names[$item['circuit_id']] ?? '') ?></td><td><?= e($item['phase']) ?></td><td><?= e($item['connector'] ?? '') ?></td><td><?= e(number_format($watts, 0, ',', '.')) ?> W</td><td><?= e(number_format($watts / max(1, (int)$item['voltage_v']), 2, ',', '.')) ?> A</td><td><?= e($item['remarks'] ?? '') ?></td></tr>
+    <?php endforeach; ?>
+    <?php if (!$items): ?><tr><td colspan="9">Keine Geräte im Projekt.</td></tr><?php endif; ?>
+    </tbody></table>
+    <?php
+}

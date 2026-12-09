@@ -102,7 +102,7 @@ Bei manuellen Nginx-Routen `/archive` auf `archive.php` abbilden.
 
 ## Grafische Freigabe und Druck
 
-Die öffentliche Web-Freigabe zeigt alle Stromkreise mit drei Phasenkarten, Lastbalken, Stromstärke, Leistung, Anschlüssen und Geräteblöcken. Die Darstellung bleibt schreibgeschützt. **Aktualisieren** lädt den aktuellen Stand ohne vollständiges Seitenneuladen. Passwortschutz, Ablaufdatum und Deaktivierung gelten weiterhin. Die grafischen Phasenkarten werden auch in der Druck-/PDF-Ansicht verwendet; Lastsummen berücksichtigen die jeweilige Gerätespannung. Lange Pläne dürfen über mehrere Druckseiten laufen.
+Die öffentliche Web-Freigabe zeigt alle Stromkreise mit drei Phasenkarten, Lastbalken, Stromstärke, Leistung, Anschlüssen und Geräteblöcken. Die Darstellung bleibt schreibgeschützt. Die Ansicht prüft alle drei Sekunden automatisch auf Änderungen und aktualisiert Bildschirm- und Druckdaten nur bei einem neuen Stand. In inaktiven Tabs und während des Druckens pausieren die Abrufe. Nach Verbindungsfehlern wird automatisch erneut versucht; bei entzogener Freigabe oder geändertem Passwortschutz werden die bisherigen Projektdaten ausgeblendet. **Aktualisieren** bleibt zusätzlich verfügbar. Passwortschutz, Ablaufdatum und Deaktivierung gelten weiterhin. Die grafischen Phasenkarten werden auch in der Druck-/PDF-Ansicht verwendet, gefolgt von der vollständigen Geräteliste mit Anschlüssen und Bemerkungen; Lastsummen berücksichtigen die jeweilige Gerätespannung. Lange Pläne dürfen über mehrere Druckseiten laufen.
 
 ## Bedienung ohne Seitenneuladen
 
