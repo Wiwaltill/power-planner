@@ -6,9 +6,14 @@
   let main = initial, timer, stopped = false, printing = false, pending = false;
   const status = text => { const el = main.querySelector('[data-live-status]'); if (el) el.textContent = text; };
   const schedule = () => { clearTimeout(timer); if (!stopped && !signal.aborted) timer = setTimeout(refresh, 3000); };
-  async function refresh() {
+  let inFlight;
+  function refresh() {
+    if (!inFlight) inFlight = check().finally(() => {inFlight = null;});
+    return inFlight;
+  }
+  async function check() {
     if (stopped || signal.aborted || pending) return;
-    if (document.hidden || printing || window.AppNavigation?.busy) { schedule(); return; }
+    if (document.hidden || printing || window.AppPdfExport?.busy || window.AppNavigation?.busy) { schedule(); return; }
     pending = true;
     const controller = new AbortController();
     const cancel = () => controller.abort();
@@ -29,7 +34,7 @@
       const result = await response.json();
       if (result.html && result.version !== main.dataset.liveVersion) {
         // Re-check after reading the response: a page change or print dialog may have started.
-        if (signal.aborted || !main.isConnected || printing || window.AppNavigation?.busy) return;
+        if (signal.aborted || !main.isConnected || printing || window.AppPdfExport?.busy || window.AppNavigation?.busy) return;
         const parsed = new DOMParser().parseFromString(result.html, 'text/html');
         const updated = parsed.querySelector('main[data-live-url]');
         if (!updated) throw new Error('Ungültige Antwort');
@@ -45,6 +50,18 @@
       if (!signal.aborted) status('Verbindung unterbrochen – erneuter Versuch erfolgt automatisch.');
     } finally { clearTimeout(timeout); signal.removeEventListener('abort', cancel); pending = false; schedule(); }
   }
+  document.body.addEventListener('click', async event => {
+    const button = event.target.closest('[data-download-pdf]');
+    if (!button || !main.contains(button) || window.AppPdfExport?.busy) return;
+    event.preventDefault();button.disabled = true;
+    try {
+      await refresh();
+      const root = main.querySelector('#printArea');
+      if (!root || stopped) throw new Error('Die Freigabe ist nicht mehr verfügbar.');
+      await AppPdfExport.download(root);
+    } catch (error) {AppUI.error('PDF konnte nicht erstellt werden: ' + error.message);}
+    finally {button.disabled = false;}
+  });
   signal.addEventListener('abort', () => clearTimeout(timer), {once:true});
   document.addEventListener('visibilitychange', () => {if (!document.hidden) refresh();}, {signal});
   window.addEventListener('beforeprint', () => {printing = true; clearTimeout(timer);}, {signal});

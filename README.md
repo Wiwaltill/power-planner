@@ -111,3 +111,11 @@ Die normale Navigation und Formularaktionen auf Projekte, Archiv, Projekt, Gerä
 ```sh
 php tests/phase-overview.php
 ```
+
+## Direkter PDF-Download
+
+Die PDF-Schaltflächen im Editor und in der Web-Freigabe erzeugen eine eigenständige PDF-Datei zum Herunterladen, ohne Browser-Druckdialog. Die Ausgabe enthält keine automatischen Browser-Kopf-/Fußzeilen, Seiten-URL oder Browser-Seitenmarkierungen. Die Geräteliste beginnt immer auf einer neuen Seite nach der grafischen Übersicht – bei einer einseitigen Übersicht also auf Seite 2. Lange Grafiken und Tabellen werden ohne Abschneiden auf weitere Seiten verteilt.
+
+Die Erzeugung läuft lokal im Browser mit der gebündelten jsPDF-Version und eingebetteten Roboto-Schriften; Projektdaten werden dabei an keinen externen PDF-Dienst gesendet. Firmenlogos werden über den berechtigungsgeprüften Endpunkt `/pdf-logo` vom konfigurierten Portal geladen. Dieser akzeptiert keine frei übergebene Bild-URL. Die Regeln für öffentlichen Link, Passwort und Ablaufdatum gelten auch für diesen Abruf. Bei manuellen Nginx-Routen `/pdf-logo` auf `pdf-logo.php` abbilden. Für Updates auch die neuen Dateien unter `assets/fonts/` und `assets/js/vendor/` mit ausliefern.
+
+Quellen und Lizenzen: jsPDF 4.2.1 (MIT, https://github.com/parallax/jsPDF; Paketintegrität beim Übernehmen geprüft), Roboto Regular/Bold (Apache 2.0, https://github.com/googlefonts/roboto-2). Die Lizenztexte liegen neben den jeweiligen Dateien.

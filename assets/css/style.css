@@ -275,3 +275,7 @@ body > main.container.system-page { max-width: 960px; }
 html[aria-busy="true"] { cursor: progress; }
 
 .public-workspace { overflow-anchor: none; }
+
+@media print {
+  .print-device-list-title { break-before: page; page-break-before: always; break-after: avoid; }
+}

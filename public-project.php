@@ -67,7 +67,7 @@ if ($liveRequest) ob_clean();
       <h1 class="h3 mb-1"><?= e($project['name']) ?></h1>
       <div class="text-muted"><?= e($project['client'] ?: 'Kein Kunde') ?> · <?= e($project['technician'] ?: 'Kein Techniker') ?></div><div class="mt-2"><span class="badge text-bg-<?= e(project_status_badge($project['status'] ?? 'planning')) ?>"><?= e(project_status_label($project['status'] ?? 'planning')) ?></span><?php foreach ($currentProjectTags as $tag): ?> <span class="badge text-bg-<?= e($tag['color'] ?: 'secondary') ?>"><?= e($tag['name']) ?></span><?php endforeach; ?></div>
     </div>
-    <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-secondary" href="<?= e(app_url('public-project?token=' . urlencode($token))) ?>">Aktualisieren</a><button class="btn btn-outline-primary" type="button" onclick="window.print()"><i class="bi bi-printer me-1"></i>Drucken / PDF</button></div>
+    <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-secondary" href="<?= e(app_url('public-project?token=' . urlencode($token))) ?>">Aktualisieren</a><button class="btn btn-outline-primary" type="button" data-download-pdf><i class="bi bi-filetype-pdf me-1"></i>PDF herunterladen</button></div>
   </div>
 
   <p class="small text-body-secondary" data-live-status role="status" aria-live="polite">Automatische Aktualisierung aktiv</p>
@@ -101,7 +101,7 @@ if ($liveRequest) ob_clean();
     </div>
   </div>
 
-  <section id="printArea" class="print-area">
+  <section id="printArea" class="print-area" data-pdf-logo="<?= e(app_url('pdf-logo?token=' . urlencode($token))) ?>">
     <div class="print-header">
       <div class="print-title-wrap">
         <?php if ($companyLogoUrl): ?><img class="print-logo" src="<?= e($companyLogoUrl) ?>" alt="Firmenlogo" referrerpolicy="no-referrer"><?php endif; ?>
