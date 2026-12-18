@@ -231,7 +231,7 @@ require __DIR__ . '/inc/header.php';
                     <strong><?= e($p['name']) ?></strong>
                     <span class="badge text-bg-<?= e(project_status_badge($p['status'] ?? 'planning')) ?>"><?= e(project_status_label($p['status'] ?? 'planning')) ?></span>
                     <?php foreach (($projectTags[(int)$p['id']] ?? []) as $tag): ?><span class="badge text-bg-<?= e($tag['color'] ?: 'secondary') ?>"><?= e($tag['name']) ?></span><?php endforeach; ?>
-                    <?php if ((int)$p['is_owner'] !== 1): ?><?php if (($user['role'] ?? '') === 'freelancer'): ?><span class="badge text-bg-info">geteilt</span><?php endif; ?><span class="badge text-bg-secondary"><?= e(project_permission_label($p['permission'] ?? 'view')) ?></span><?php endif; ?>
+                    <?php if ((int)$p['is_owner'] !== 1 && ($user['role'] ?? '') === 'freelancer'): ?><span class="badge text-bg-info">geteilt</span><span class="badge text-bg-secondary"><?= e(project_permission_label($p['permission'] ?? 'view')) ?></span><?php endif; ?>
                   </div>
                   <span class="small-muted d-block"><?= e($p['client'] ?: 'Kein Kunde') ?> · <?= (int)$p['circuits'] ?> Stromkreis(e) · <?= (int)$p['items'] ?> Position(en)</span>
                   <?php if ((int)$p['is_owner'] !== 1): ?><span class="small text-muted d-block">Besitzer: <?= e($p['owner_name']) ?> &lt;<?= e($p['owner_email']) ?>&gt;</span><?php endif; ?>
