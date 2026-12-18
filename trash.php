@@ -10,8 +10,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'restore_project') {
         $projectId = (int)($_POST['project_id'] ?? 0);
         $project = user_project($projectId, (int)$user['id'], true);
-        if ($project && (int)($project['is_owner'] ?? 0) === 1 && !empty($project['deleted_at'])) {
-            db()->prepare('UPDATE projects SET deleted_at = NULL, deleted_by = NULL WHERE id = ? AND user_id = ?')->execute([$projectId, (int)$user['id']]);
+        if ($project && project_is_owner($project) && !empty($project['deleted_at'])) {
+            db()->prepare('UPDATE projects SET deleted_at = NULL, deleted_by = NULL WHERE id = ? AND user_id = ?')->execute([$projectId, (int)$project['user_id']]);
             header('Location: trash?project_restored=1'); exit;
         }
         header('Location: trash?project_error=1'); exit;
@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $projectId = (int)($_POST['project_id'] ?? 0);
         $confirm = (string)($_POST['confirm_project_name'] ?? '');
         $project = user_project($projectId, (int)$user['id'], true);
-        if ($project && (int)($project['is_owner'] ?? 0) === 1 && !empty($project['deleted_at']) && hash_equals((string)$project['name'], $confirm)) {
+        if ($project && project_is_owner($project) && !empty($project['deleted_at']) && hash_equals((string)$project['name'], $confirm)) {
             $pdo = db();
             $pdo->beginTransaction();
             try {
@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare('DELETE FROM circuits WHERE project_id = ?')->execute([$projectId]);
                 $pdo->prepare('DELETE FROM project_shares WHERE project_id = ?')->execute([$projectId]);
                 $pdo->prepare('DELETE FROM project_tag_map WHERE project_id = ?')->execute([$projectId]);
-                $pdo->prepare('DELETE FROM projects WHERE id = ? AND user_id = ?')->execute([$projectId, (int)$user['id']]);
+                $pdo->prepare('DELETE FROM projects WHERE id = ? AND user_id = ?')->execute([$projectId, (int)$project['user_id']]);
                 $pdo->commit();
                 header('Location: trash?project_purged=1'); exit;
             } catch (Throwable $e) {
@@ -58,8 +58,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$projectTrashStmt = db()->prepare('SELECT p.*, COUNT(DISTINCT c.id) circuits, COUNT(DISTINCT i.id) items FROM projects p LEFT JOIN circuits c ON c.project_id = p.id LEFT JOIN plan_items i ON i.project_id = p.id WHERE p.deleted_at IS NOT NULL AND p.user_id = ? GROUP BY p.id ORDER BY p.deleted_at DESC');
-$projectTrashStmt->execute([(int)$user['id']]);
+$projectTrashStmt = db()->prepare('SELECT p.*, COUNT(DISTINCT c.id) circuits, COUNT(DISTINCT i.id) items FROM projects p LEFT JOIN circuits c ON c.project_id = p.id LEFT JOIN plan_items i ON i.project_id = p.id WHERE p.deleted_at IS NOT NULL AND (p.user_id = ? OR EXISTS (SELECT 1 FROM users actor WHERE actor.id = ? AND actor.role = \'admin\' AND actor.active = 1)) GROUP BY p.id ORDER BY p.deleted_at DESC');
+$projectTrashStmt->execute([(int)$user['id'], (int)$user['id']]);
 $trashProjects = $projectTrashStmt->fetchAll();
 
 $deviceTrashStmt = db()->query('SELECT id, name, brand, category, power_w, voltage_v, connector, deleted_at FROM devices WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, brand, name');

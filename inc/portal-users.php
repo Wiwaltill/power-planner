@@ -37,7 +37,7 @@ function portal_local_user(array $config, array $identity): int
 
     // The unique identity keeps simultaneous imports and sign-ins on the same local account.
     $stmt = $pdo->prepare("INSERT INTO users (name, email, password_hash, role, active, portal_identity, portal_username)
-        VALUES (?, ?, '!', 'user', 1, ?, ?)
+        VALUES (?, ?, '!', 'freelancer', 1, ?, ?)
         ON DUPLICATE KEY UPDATE name = IF(portal_identity = VALUES(portal_identity) AND ? <> '', VALUES(name), name),
             portal_username = IF(portal_identity = VALUES(portal_identity), COALESCE(VALUES(portal_username), portal_username), portal_username)");
     $stmt->execute([$name ?: 'Portal-Konto ' . $subject, bin2hex(random_bytes(16)) . '@sso.invalid', $identityKey, $username, $name]);

@@ -12,10 +12,25 @@ function request_json(): array {
     $data = json_decode(file_get_contents('php://input'), true);
     return is_array($data) ? $data : [];
 }
+// Keep listing and direct/API access on the same permission rules.
+function project_access_sql(int $userId): array {
+    $viewer = '(SELECT role FROM users WHERE id = ' . $userId . ' AND active = 1)';
+    return [
+        'scope' => "(p.user_id = $userId OR ps.user_id IS NOT NULL OR $viewer IN ('admin','user'))",
+        'permission' => "CASE WHEN p.user_id = $userId OR $viewer = 'admin' THEN 'manage' WHEN ps.permission = 'manage' THEN 'manage' WHEN $viewer = 'user' THEN 'edit' ELSE ps.permission END",
+        'admin' => "CASE WHEN $viewer = 'admin' THEN 1 ELSE 0 END",
+    ];
+}
 function user_project(int $projectId, int $userId, bool $includeDeleted = false): ?array {
+    $access = project_access_sql($userId);
     $deletedSql = $includeDeleted ? '' : ' AND p.deleted_at IS NULL';
-    $stmt = db()->prepare('SELECT p.*, u.name AS owner_name, u.email AS owner_email, CASE WHEN p.user_id = ? THEN 1 ELSE 0 END AS is_owner, COALESCE(ps.permission, CASE WHEN p.user_id = ? THEN \'manage\' ELSE NULL END) AS permission FROM projects p JOIN users u ON u.id = p.user_id LEFT JOIN project_shares ps ON ps.project_id = p.id AND ps.user_id = ? WHERE p.id = ? ' . $deletedSql . ' AND (p.user_id = ? OR ps.user_id IS NOT NULL) LIMIT 1');
-    $stmt->execute([$userId, $userId, $userId, $projectId, $userId]);
+    $stmt = db()->prepare("SELECT p.*, u.name AS owner_name, u.email AS owner_email,
+        CASE WHEN p.user_id = ? THEN 1 ELSE 0 END AS is_owner,
+        {$access['permission']} AS permission, {$access['admin']} AS is_admin
+        FROM projects p JOIN users u ON u.id = p.user_id
+        LEFT JOIN project_shares ps ON ps.project_id = p.id AND ps.user_id = ?
+        WHERE p.id = ? $deletedSql AND {$access['scope']} LIMIT 1");
+    $stmt->execute([$userId, $userId, $projectId]);
     return $stmt->fetch() ?: null;
 }
 function project_is_archived(array $project): bool {
@@ -33,7 +48,7 @@ function project_can_manage_archived(array $project): bool {
     return (int)($project['is_owner'] ?? 0) === 1 || ($project['permission'] ?? '') === 'manage';
 }
 function project_is_owner(array $project): bool {
-    return (int)($project['is_owner'] ?? 0) === 1 || ($project['permission'] ?? '') === 'owner';
+    return (int)($project['is_admin'] ?? 0) === 1 || (int)($project['is_owner'] ?? 0) === 1 || ($project['permission'] ?? '') === 'owner';
 }
 function project_permission_label(?string $permission): string {
     if ($permission === 'owner') return 'Besitzer';

@@ -119,3 +119,11 @@ Die PDF-Schaltflächen im Editor und in der Web-Freigabe erzeugen eine eigenstä
 Die Erzeugung läuft lokal im Browser mit der gebündelten jsPDF-Version und eingebetteten Roboto-Schriften; Projektdaten werden dabei an keinen externen PDF-Dienst gesendet. Firmenlogos werden über den berechtigungsgeprüften Endpunkt `/pdf-logo` vom konfigurierten Portal geladen. Dieser akzeptiert keine frei übergebene Bild-URL. Die Regeln für öffentlichen Link, Passwort und Ablaufdatum gelten auch für diesen Abruf. Bei manuellen Nginx-Routen `/pdf-logo` auf `pdf-logo.php` abbilden. Für Updates auch die neuen Dateien unter `assets/fonts/` und `assets/js/vendor/` mit ausliefern.
 
 Quellen und Lizenzen: jsPDF 4.2.1 (MIT, https://github.com/parallax/jsPDF; Paketintegrität beim Übernehmen geprüft), Roboto Regular/Bold (Apache 2.0, https://github.com/googlefonts/roboto-2). Die Lizenztexte liegen neben den jeweiligen Dateien.
+
+### Nutzerrollen
+
+- **Nutzer:** alle aktiven Projekte sehen und bearbeiten; alle archivierten Projekte sehen. Freigaben und Löschen bleiben Verwaltungs- bzw. Besitzerrechte.
+- **Freelancer:** bisherige Nutzerrechte: eigene Projekte und ausdrücklich freigegebene Projekte, entsprechend deren Berechtigung. Neue lokale und SSO-Konten starten als Freelancer.
+- **Admin:** Zugriff auf alle Projekte, Archiv, Papierkorb und Teamverwaltung.
+
+Bestehende Nutzerkonten bleiben Nutzer und erhalten damit die erweiterten Rechte. Die Datenbank ergänzt die Rolle Freelancer automatisch, ohne Konten umzubenennen. Archivierte Projekte bleiben schreibgeschützt bis zur Reaktivierung.

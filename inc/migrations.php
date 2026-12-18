@@ -14,6 +14,10 @@ function ensure_schema(): void {
     if ($done) return;
     $done = true;
     $pdo = db();
+    $roleColumn = $pdo->query("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'role'")->fetchColumn();
+    if ($roleColumn && strpos($roleColumn, "'freelancer'") === false) {
+        $pdo->exec("ALTER TABLE users MODIFY COLUMN role ENUM('admin','user','freelancer') NOT NULL DEFAULT 'freelancer'");
+    }
     require_once __DIR__ . "/plan-schema.php";
     if (!table_exists($pdo, "plan_setup_checks")) ensure_plan_schema($pdo);
 

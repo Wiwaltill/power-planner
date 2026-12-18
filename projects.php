@@ -53,9 +53,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $confirm = (string)($_POST['confirm_project_name'] ?? '');
         $project = user_project($projectId, (int)$user['id']);
 
-        if ($project && (int)($project['is_owner'] ?? 0) === 1 && hash_equals((string)$project['name'], $confirm)) {
+        if ($project && project_is_owner($project) && hash_equals((string)$project['name'], $confirm)) {
             try {
-                db()->prepare('UPDATE projects SET deleted_at = NOW(), deleted_by = ? WHERE id = ? AND user_id = ?')->execute([(int)$user['id'], $projectId, (int)$user['id']]);
+                db()->prepare('UPDATE projects SET deleted_at = NOW(), deleted_by = ? WHERE id = ? AND user_id = ?')->execute([(int)$user['id'], $projectId, (int)$project['user_id']]);
                 header('Location: projects?deleted=1'); exit;
             } catch (Throwable $e) {
                 header('Location: projects?delete_error=1'); exit;
@@ -68,8 +68,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'restore') {
         $projectId = (int)($_POST['project_id'] ?? 0);
         $project = user_project($projectId, (int)$user['id'], true);
-        if ($project && (int)($project['is_owner'] ?? 0) === 1) {
-            db()->prepare('UPDATE projects SET deleted_at = NULL, deleted_by = NULL WHERE id = ? AND user_id = ?')->execute([$projectId, (int)$user['id']]);
+        if ($project && project_is_owner($project)) {
+            db()->prepare('UPDATE projects SET deleted_at = NULL, deleted_by = NULL WHERE id = ? AND user_id = ?')->execute([$projectId, (int)$project['user_id']]);
             header('Location: projects?restored=1'); exit;
         }
         header('Location: projects?delete_error=1'); exit;
@@ -79,14 +79,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $projectId = (int)($_POST['project_id'] ?? 0);
         $confirm = (string)($_POST['confirm_project_name'] ?? '');
         $project = user_project($projectId, (int)$user['id'], true);
-        if ($project && (int)($project['is_owner'] ?? 0) === 1 && !empty($project['deleted_at']) && hash_equals((string)$project['name'], $confirm)) {
+        if ($project && project_is_owner($project) && !empty($project['deleted_at']) && hash_equals((string)$project['name'], $confirm)) {
             $pdo = db();
             $pdo->beginTransaction();
             try {
                 $pdo->prepare('DELETE FROM plan_items WHERE project_id = ?')->execute([$projectId]);
                 $pdo->prepare('DELETE FROM circuits WHERE project_id = ?')->execute([$projectId]);
                 $pdo->prepare('DELETE FROM project_shares WHERE project_id = ?')->execute([$projectId]);
-                $pdo->prepare('DELETE FROM projects WHERE id = ? AND user_id = ?')->execute([$projectId, (int)$user['id']]);
+                $pdo->prepare('DELETE FROM projects WHERE id = ? AND user_id = ?')->execute([$projectId, (int)$project['user_id']]);
                 $pdo->commit();
                 header('Location: projects?purged=1'); exit;
             } catch (Throwable $e) {
@@ -108,11 +108,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$stmt = db()->prepare('SELECT p.*, u.name AS owner_name, u.email AS owner_email, CASE WHEN p.user_id = ? THEN 1 ELSE 0 END AS is_owner, COALESCE(ps.permission, CASE WHEN p.user_id = ? THEN \'manage\' ELSE ps.permission END) AS permission, COUNT(DISTINCT c.id) circuits, COUNT(DISTINCT i.id) items FROM projects p JOIN users u ON u.id = p.user_id LEFT JOIN project_shares ps ON ps.project_id = p.id AND ps.user_id = ? LEFT JOIN circuits c ON c.project_id = p.id LEFT JOIN plan_items i ON i.project_id = p.id WHERE p.deleted_at IS NULL AND p.archived_at IS NULL AND (p.user_id = ? OR ps.user_id = ?) GROUP BY p.id ORDER BY p.updated_at DESC');
-$stmt->execute([(int)$user['id'], (int)$user['id'], (int)$user['id'], (int)$user['id'], (int)$user['id']]);
+$access = project_access_sql((int)$user['id']);
+$listSql = "SELECT p.*, u.name AS owner_name, u.email AS owner_email,
+    CASE WHEN p.user_id = ? THEN 1 ELSE 0 END AS is_owner,
+    {$access['permission']} AS permission, {$access['admin']} AS is_admin,
+    COUNT(DISTINCT c.id) circuits, COUNT(DISTINCT i.id) items
+    FROM projects p JOIN users u ON u.id = p.user_id
+    LEFT JOIN project_shares ps ON ps.project_id = p.id AND ps.user_id = ?
+    LEFT JOIN circuits c ON c.project_id = p.id LEFT JOIN plan_items i ON i.project_id = p.id
+    WHERE p.deleted_at IS NULL AND {$access['scope']} AND p.archived_at IS ";
+$stmt = db()->prepare($listSql . 'NULL GROUP BY p.id ORDER BY p.updated_at DESC');
+$stmt->execute([(int)$user['id'], (int)$user['id']]);
 $projects = $stmt->fetchAll();
-$archiveStmt = db()->prepare('SELECT p.*, u.name AS owner_name, u.email AS owner_email, CASE WHEN p.user_id = ? THEN 1 ELSE 0 END AS is_owner, COALESCE(ps.permission, CASE WHEN p.user_id = ? THEN \'manage\' ELSE ps.permission END) AS permission, COUNT(DISTINCT c.id) circuits, COUNT(DISTINCT i.id) items FROM projects p JOIN users u ON u.id = p.user_id LEFT JOIN project_shares ps ON ps.project_id = p.id AND ps.user_id = ? LEFT JOIN circuits c ON c.project_id = p.id LEFT JOIN plan_items i ON i.project_id = p.id WHERE p.deleted_at IS NULL AND p.archived_at IS NOT NULL AND (p.user_id = ? OR ps.user_id = ?) GROUP BY p.id ORDER BY p.archived_at DESC');
-$archiveStmt->execute([(int)$user['id'], (int)$user['id'], (int)$user['id'], (int)$user['id'], (int)$user['id']]);
+$archiveStmt = db()->prepare($listSql . 'NOT NULL GROUP BY p.id ORDER BY p.archived_at DESC');
+$archiveStmt->execute([(int)$user['id'], (int)$user['id']]);
 $archivedProjects = $archiveStmt->fetchAll();
 
 $allTags = all_project_tags();
@@ -126,9 +135,7 @@ $dashboardStats = [
     'users' => 0,
 ];
 try {
-    $stmt = db()->prepare('SELECT COUNT(*) FROM projects p LEFT JOIN project_shares ps ON ps.project_id = p.id AND ps.user_id = ? WHERE p.deleted_at IS NULL AND p.archived_at IS NULL AND p.public_share_enabled = 1 AND (p.user_id = ? OR ps.user_id = ?)');
-    $stmt->execute([(int)$user['id'], (int)$user['id'], (int)$user['id']]);
-    $dashboardStats['public'] = (int)$stmt->fetchColumn();
+    $dashboardStats['public'] = count(array_filter($projects, fn($p) => !empty($p['public_share_enabled'])));
     $dashboardStats['devices'] = (int)db()->query('SELECT COUNT(*) FROM devices WHERE deleted_at IS NULL')->fetchColumn();
     $dashboardStats['users'] = (($user['role'] ?? '') === 'admin') ? (int)db()->query('SELECT COUNT(*) FROM users WHERE active = 1')->fetchColumn() : null;
 } catch (Throwable $e) {}
@@ -224,7 +231,7 @@ require __DIR__ . '/inc/header.php';
                     <strong><?= e($p['name']) ?></strong>
                     <span class="badge text-bg-<?= e(project_status_badge($p['status'] ?? 'planning')) ?>"><?= e(project_status_label($p['status'] ?? 'planning')) ?></span>
                     <?php foreach (($projectTags[(int)$p['id']] ?? []) as $tag): ?><span class="badge text-bg-<?= e($tag['color'] ?: 'secondary') ?>"><?= e($tag['name']) ?></span><?php endforeach; ?>
-                    <?php if ((int)$p['is_owner'] !== 1): ?><span class="badge text-bg-info">geteilt</span><span class="badge text-bg-secondary"><?= e(project_permission_label($p['permission'] ?? 'view')) ?></span><?php endif; ?>
+                    <?php if ((int)$p['is_owner'] !== 1): ?><?php if (($user['role'] ?? '') === 'freelancer'): ?><span class="badge text-bg-info">geteilt</span><?php endif; ?><span class="badge text-bg-secondary"><?= e(project_permission_label($p['permission'] ?? 'view')) ?></span><?php endif; ?>
                   </div>
                   <span class="small-muted d-block"><?= e($p['client'] ?: 'Kein Kunde') ?> · <?= (int)$p['circuits'] ?> Stromkreis(e) · <?= (int)$p['items'] ?> Position(en)</span>
                   <?php if ((int)$p['is_owner'] !== 1): ?><span class="small text-muted d-block">Besitzer: <?= e($p['owner_name']) ?> &lt;<?= e($p['owner_email']) ?>&gt;</span><?php endif; ?>
