@@ -27,4 +27,33 @@ check(!project_can_edit(user_project(2,2)) && !project_can_edit(user_project(2,3
 check(user_project(3,3) === null && project_is_owner(user_project(3,3,true)), 'Admin trash access is explicit');
 $pdo->exec("UPDATE users SET role='freelancer' WHERE id=2; DELETE FROM project_shares WHERE user_id=2");
 check(user_project(1,2) === null,'Role downgrade revokes global access');
+// Execute the actual dashboard/archive queries as well as direct access checks.
+$pdo->exec("ALTER TABLE projects ADD COLUMN updated_at TEXT;
+CREATE TABLE circuits (id INTEGER PRIMARY KEY, project_id INTEGER);
+CREATE TABLE plan_items (id INTEGER PRIMARY KEY, project_id INTEGER);
+INSERT INTO projects (id,user_id,name) VALUES (4,4,'Freelancer own'),(5,1,'Shared active');
+INSERT INTO project_shares VALUES (5,4,'view'),(2,4,'view');");
+function listed_projects(int $userId): array {
+    $user = ['id' => $userId];
+    $source = file_get_contents(__DIR__ . '/../projects.php');
+    $start = strpos($source, '$access = project_access_sql');
+    $end = strpos($source, '$allTags =', $start);
+    check($start !== false && $end !== false, 'Actual project listing must be available');
+    eval(substr($source, $start, $end - $start));
+    return [array_map('intval', array_column($projects, 'id')), array_map('intval', array_column($archivedProjects, 'id'))];
+}
+[$active, $archived] = listed_projects(4); sort($active);
+check($active === [1,4,5] && $archived === [2], 'Freelancer list contains only own and shared projects');
+$pdo->exec('DELETE FROM project_shares WHERE user_id=4 AND project_id IN (1,2)');
+[$active, $archived] = listed_projects(4); sort($active);
+check($active === [4,5] && $archived === [], 'Revoked shares disappear from active list and archive');
+check(user_project(1,4) === null && user_project(2,4) === null, 'Revoked shares also deny direct URLs');
+$pdo->exec("UPDATE users SET role='user' WHERE id=2");
+[$active, $archived] = listed_projects(2); sort($active);
+check($active === [1,4,5] && $archived === [2], 'User sees every active and archived project, without shares');
+foreach ($active as $id) {
+    check(project_can_edit(user_project($id,2)), 'User can edit every active project');
+    check(require_project_access($id,2,'edit')['id'] == $id, 'API edit guard grants user access');
+}
+check(user_project(3,2) === null, 'Deleted projects stay outside editor access');
 echo "Project role tests passed\n";
