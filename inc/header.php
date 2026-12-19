@@ -111,10 +111,7 @@ $currentAvatarUrl = $user ? profile_avatar_url($user, $headerPortal) : '';
               <?php endif; ?>
               <?php if ($portalLinks): ?><li><hr class="dropdown-divider"></li><?php endif; ?>
               <?php foreach ($portalLinks as $link): ?>
-                <?php $icon = match ($link['icon']) {
-                    'cloud' => 'cloud', 'bolt', 'plug' => 'lightning-charge', 'calendar' => 'calendar3',
-                    'folder' => 'folder2-open', 'link' => 'link-45deg', default => 'globe',
-                }; ?>
+                <?php $icon = portal_service_icon($link['icon']); ?>
                 <li><a class="dropdown-item d-flex gap-2" href="<?= e($link['url']) ?>" target="_blank" rel="noopener noreferrer"><i class="bi bi-<?= e($icon) ?>" aria-hidden="true"></i><span dir="auto"><?= e($link['name']) ?><span class="visually-hidden"> (öffnet in einem neuen Tab)</span></span></a></li>
               <?php endforeach; ?>
             </ul>

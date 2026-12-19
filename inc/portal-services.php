@@ -97,3 +97,29 @@ function portal_services_return_url(string $url): string
         || str_starts_with(rawurldecode($url), '//')) return 'projects';
     return $url;
 }
+
+function portal_service_icon(string $icon): string
+{
+    // Same Bootstrap symbols as the Production Portal's service picker.
+    return match ($icon) {
+        'globe', 'website' => 'globe',
+        'bolt' => 'lightning-charge-fill',
+        'cloud', 'production-cloud' => 'cloud-fill',
+        'users' => 'people-fill',
+        'calendar' => 'calendar3-fill',
+        'folder' => 'folder-fill',
+        'film' => 'film',
+        'music' => 'music-note-beamed',
+        'lightbulb' => 'lightbulb-fill',
+        'microphone' => 'mic-fill',
+        'plug' => 'plug-fill',
+        'server' => 'server',
+        'toolbox' => 'tools',
+        'tv' => 'tv-fill',
+        'school' => 'building-fill',
+        'exclamation-triangle' => 'exclamation-triangle-fill',
+        'box' => 'box-seam-fill',
+        'link' => 'link-45deg',
+        default => 'globe',
+    };
+}
