@@ -13,7 +13,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     http_response_code(405);
     exit;
 }
-if (current_user()) {
+$existingUser = current_user();
+$serviceRefresh = $existingUser && (isset($_GET['refresh_services']) || !empty($_SESSION['portal_login_pending']['user_id']));
+if ($existingUser && !$serviceRefresh) {
     header('Location: projects', true, 303);
     exit;
 }
@@ -32,6 +34,7 @@ try {
             'verifier' => $verifier,
             'expires' => time() + 600,
             'connection' => portal_sso_fingerprint($config),
+            'user_id' => $serviceRefresh ? (int)$existingUser['id'] : null,
         ];
         $query = http_build_query([
             'client_id' => $config['client_id'],
@@ -53,15 +56,13 @@ try {
     }
 
     $identity = portal_sso_request($config, 'exchange', ['code' => $code, 'verifier' => $pending['verifier']]);
-    login_user(portal_local_user($config, $identity));
-    if (is_string($identity['services_ticket'] ?? null) && is_int($identity['services_expires'] ?? null)) {
-        $_SESSION['portal_service_menu'] = [
-            'connection' => portal_sso_fingerprint($config),
-            'subject' => $identity['sub'],
-            'ticket' => $identity['services_ticket'],
-            'expires' => $identity['services_expires'],
-        ];
+    $localId = portal_local_user($config, $identity);
+    if (!empty($pending['user_id']) && (!$existingUser || (int)$existingUser['id'] !== (int)$pending['user_id'] || $localId !== (int)$pending['user_id'])) {
+        throw new DomainException('Bitte den Dienste-Zugang mit demselben Portalkonto erneuern.');
     }
+    login_user($localId);
+    $services = portal_services_identity($config, $identity);
+    if ($services !== null) $_SESSION['portal_service_menu'] = $services;
     header('Location: projects', true, 303);
     exit;
 } catch (DomainException $exception) {

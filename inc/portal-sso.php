@@ -56,7 +56,7 @@ function portal_sso_request(array $config, string $action, array $data = []): ar
         throw new DomainException('Der Anmeldecode wurde abgelehnt. Bitte starte die Portalanmeldung erneut.');
     }
     if (!$ok || $status !== 200) {
-        throw new DomainException('Das Produktionsportal hat die Anfrage nicht bestätigt. Bitte Portal-Adresse und Kopplungsschlüssel prüfen.');
+        throw new DomainException('Das Produktionsportal hat die Anfrage nicht bestätigt. Bitte Portal-Adresse und Kopplungsschlüssel prüfen.', $status);
     }
     $decoded = json_decode($body, true);
     if (!is_array($decoded)) throw new RuntimeException('Ungültige Portal-Antwort.');
@@ -175,38 +175,4 @@ function portal_sso_branding(?array $config): array
     return $brand;
 }
 
-function portal_sso_authenticated_session(?array $config): ?array
-{
-    $session = $_SESSION['portal_service_menu'] ?? null;
-    return $session && portal_sso_enabled($config) && $session['expires'] > time()
-        && $session['connection'] === portal_sso_fingerprint($config) ? $session : null;
-}
-
-function portal_sso_service_links(array $config): array
-{
-    $session = portal_sso_authenticated_session($config);
-    if (!$session) return [];
-    $now = time();
-    if (($session['refresh_after'] ?? 0) > $now) return $session['links'];
-
-    $links = [];
-    try {
-        $reply = portal_sso_request($config, 'services', ['sub' => $session['subject'], 'ticket' => $session['ticket']]);
-        if (($reply['issuer'] ?? null) === $config['portal_url'] && ($reply['client_id'] ?? null) === $config['client_id']
-            && is_array($reply['services'] ?? null)) {
-            foreach ($reply['services'] as $service) {
-                if (!is_string($service['name'] ?? null) || !is_string($service['url'] ?? null)) continue;
-                $url = $service['url'];
-                $parts = parse_url($url);
-                if (!filter_var($url, FILTER_VALIDATE_URL) || ($parts['scheme'] ?? null) !== 'https'
-                    || isset($parts['user']) || str_contains($url, '\\')) continue;
-                $links[] = ['name' => $service['name'], 'url' => $url, 'icon' => $service['icon'] ?? 'globe'];
-            }
-        }
-    } catch (Throwable $exception) {
-        // Keep the portal shortcut available without showing an unconfirmed service list.
-    }
-    $_SESSION['portal_service_menu']['links'] = $links;
-    $_SESSION['portal_service_menu']['refresh_after'] = $now + 60;
-    return $links;
-}
+require_once __DIR__ . '/portal-services.php';

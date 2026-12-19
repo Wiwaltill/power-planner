@@ -12,6 +12,7 @@ $headerPortal = portal_sso_config();
 $portalBrand = portal_sso_branding($headerPortal);
 $showPortalServices = $user && portal_sso_enabled($headerPortal);
 $portalLinks = $showPortalServices ? portal_sso_service_links($headerPortal) : [];
+$portalServicesStatus = $showPortalServices ? portal_services_status($headerPortal) : null;
 $portalDesignMode = portal_sso_uses_branding($headerPortal);
 $brandOverrides = $portalDesignMode ? portal_brand_overrides() : null;
 $headerBrand = $portalBrand + $brand;
@@ -98,6 +99,10 @@ $currentAvatarUrl = $user ? profile_avatar_url($user, $headerPortal) : '';
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-label="Dienste">
               <li><a class="dropdown-item d-flex gap-2" href="<?= e($headerPortal['portal_url']) ?>" target="_blank" rel="noopener noreferrer"><i class="bi bi-house-door" aria-hidden="true"></i><span>Produktionsportal<span class="visually-hidden"> (öffnet in einem neuen Tab)</span></span></a></li>
+              <?php if ($portalServicesStatus['message'] ?? ''): ?>
+                <li><span class="dropdown-item-text small text-body-secondary" role="status"><?= e($portalServicesStatus['message']) ?></span></li>
+                <?php if ($portalServicesStatus['state'] !== 'ok'): ?><li><a class="dropdown-item" href="<?= e(app_url('portal-login?refresh_services=1')) ?>">Dienste-Zugang erneuern</a></li><?php endif; ?>
+              <?php endif; ?>
               <?php if ($portalLinks): ?><li><hr class="dropdown-divider"></li><?php endif; ?>
               <?php foreach ($portalLinks as $link): ?>
                 <?php $icon = match ($link['icon']) {

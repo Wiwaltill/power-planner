@@ -127,3 +127,5 @@ Quellen und Lizenzen: jsPDF 4.2.1 (MIT, https://github.com/parallax/jsPDF; Paket
 - **Admin:** Zugriff auf alle Projekte, Archiv, Papierkorb und Teamverwaltung.
 
 Bestehende Nutzerkonten bleiben Nutzer und erhalten damit die erweiterten Rechte. Die Datenbank ergänzt die Rolle Freelancer automatisch, ohne Konten umzubenennen. Archivierte Projekte bleiben schreibgeschützt bis zur Reaktivierung.
+
+Das Dienste-Menü übernimmt alle vom Portal für das angemeldete Konto bestätigten HTTPS-Dienste. Es lädt die Freigaben spätestens nach 60 Sekunden beim nächsten Seitenaufruf neu. Bei abgelaufenem Dienste-Zugang oder einem Ladefehler zeigt es einen Hinweis und bietet die erneute Bestätigung über das Portal an. Die Bestätigung muss mit demselben Konto erfolgen.
