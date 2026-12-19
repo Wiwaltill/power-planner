@@ -35,7 +35,10 @@ try {
             'expires' => time() + 600,
             'connection' => portal_sso_fingerprint($config),
             'user_id' => $serviceRefresh ? (int)$existingUser['id'] : null,
+            'return_to' => $serviceRefresh ? portal_services_return_url($_SESSION['portal_services_return_to'] ?? '/projects') : 'projects',
         ];
+        unset($_SESSION['portal_services_return_to']);
+        $_SESSION['portal_services_auto_after'] = time() + 600;
         $query = http_build_query([
             'client_id' => $config['client_id'],
             'state' => $state,
@@ -61,9 +64,10 @@ try {
         throw new DomainException('Bitte den Dienste-Zugang mit demselben Portalkonto erneuern.');
     }
     login_user($localId);
+    $_SESSION['portal_services_auto_after'] = time() + 600;
     $services = portal_services_identity($config, $identity);
     if ($services !== null) $_SESSION['portal_service_menu'] = $services;
-    header('Location: projects', true, 303);
+    header('Location: ' . ($pending['return_to'] ?? 'projects'), true, 303);
     exit;
 } catch (DomainException $exception) {
     $_SESSION['portal_login_error'] = $exception->getMessage();
@@ -71,4 +75,4 @@ try {
     error_log('Stromplaner: Portalanmeldung fehlgeschlagen.');
     $_SESSION['portal_login_error'] = 'Die Portalanmeldung ist derzeit nicht verfügbar.';
 }
-header('Location: login?local=1', true, 303);
+header('Location: ' . ($serviceRefresh ? ($pending['return_to'] ?? 'projects') : 'login?local=1'), true, 303);

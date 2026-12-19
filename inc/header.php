@@ -13,6 +13,12 @@ $portalBrand = portal_sso_branding($headerPortal);
 $showPortalServices = $user && portal_sso_enabled($headerPortal);
 $portalLinks = $showPortalServices ? portal_sso_service_links($headerPortal) : [];
 $portalServicesStatus = $showPortalServices ? portal_services_status($headerPortal) : null;
+$autoRenewServices = $showPortalServices && portal_services_should_refresh($headerPortal, $user, $_SERVER['REQUEST_METHOD'] ?? 'GET');
+if ($autoRenewServices) {
+    $_SESSION['portal_services_return_to'] = portal_services_return_url($_SERVER['REQUEST_URI'] ?? '/projects');
+    // Limit automatic attempts when the portal is unavailable or refuses access.
+    $_SESSION['portal_services_auto_after'] = time() + 600;
+}
 $portalDesignMode = portal_sso_uses_branding($headerPortal);
 $brandOverrides = $portalDesignMode ? portal_brand_overrides() : null;
 $headerBrand = $portalBrand + $brand;
@@ -132,3 +138,7 @@ $currentAvatarUrl = $user ? profile_avatar_url($user, $headerPortal) : '';
     </div>
   </div>
 </nav>
+
+<?php if ($autoRenewServices): ?>
+<script>window.location.replace(<?= json_encode(app_url('portal-login?refresh_services=1'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);</script>
+<?php endif; ?>

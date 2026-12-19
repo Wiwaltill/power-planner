@@ -47,4 +47,23 @@ check(portal_sso_service_links($config)===[],'Changed connection invalidates old
 $reply['issuer']='https://other.example.org';
 try {portal_services_reply($config,$reply);throw new RuntimeException('Wrong issuer accepted');}
 catch (UnexpectedValueException $expected) {}
+$config['key']='connection';
+$linkedUser=['id'=>1,'portal_identity'=>'mapped-identity'];
+$_SESSION=[];
+check(portal_services_should_refresh($config,$linkedUser,'GET'),'Missing access renews automatically');
+check(!portal_services_should_refresh($config,$linkedUser,'POST'),'Saving a form must not start renewal');
+check(!portal_services_should_refresh($config,['id'=>2,'portal_identity'=>null],'GET'),'Unlinked local accounts stay local');
+check(portal_services_should_refresh($config+['accounts'=>['1'=>['id'=>2]]],['id'=>2,'portal_identity'=>null],'GET'),'Explicitly mapped local account renews');
+$_SESSION=['portal_service_menu'=>$session];
+check(!portal_services_should_refresh($config,$linkedUser,'GET'),'Valid ticket does not need renewal');
+$_SESSION['portal_service_menu']['expires']=time()-1;
+check(portal_services_should_refresh($config,$linkedUser,'GET'),'Expired ticket renews automatically');
+$_SESSION['portal_services_auto_after']=time()+600;
+check(!portal_services_should_refresh($config,$linkedUser,'GET'),'Failed attempt cannot cause redirect loop');
+$_SESSION=['portal_service_menu'=>$session+['status'=>'login']];
+check(portal_services_should_refresh($config,$linkedUser,'GET'),'Rejected ticket renews automatically');
+check(portal_services_return_url('/project?id=15')==='/project?id=15','Return to current editor');
+foreach (['https://other.example.org','//other.example.org','/%2fother.example.org',"/\\other.example.org","/projects\r\nLocation: https://other.example.org"] as $url) {
+    check(portal_services_return_url($url)==='projects','Only local return destinations allowed');
+}
 echo "Portal services tests passed\n";

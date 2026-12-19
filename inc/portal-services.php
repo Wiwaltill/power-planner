@@ -72,3 +72,28 @@ function portal_services_status(array $config): array
     }
     return ['state' => 'ok', 'message' => empty($session['links']) ? 'Für dieses Konto sind keine weiteren Dienste freigeschaltet.' : ''];
 }
+
+// Renew through the existing SSO flow; never extend or reuse an expired ticket.
+function portal_services_should_refresh(array $config, array $user, string $method): bool
+{
+    if ($method !== 'GET' || !portal_sso_enabled($config)
+        || ($_SESSION['portal_services_auto_after'] ?? 0) > time()) return false;
+    $session = $_SESSION['portal_service_menu'] ?? null;
+    $mapped = false;
+    foreach (($config['accounts'] ?? []) as $account) {
+        if ((int)($account['id'] ?? 0) === (int)$user['id']) $mapped = true;
+    }
+    $linked = !empty($user['portal_identity']) || $mapped
+        || (is_array($session) && ($session['connection'] ?? '') === portal_sso_fingerprint($config));
+    if (!$linked) return false;
+    $active = portal_sso_authenticated_session($config);
+    return !$active || ($active['status'] ?? '') === 'login';
+}
+
+function portal_services_return_url(string $url): string
+{
+    if (!str_starts_with($url, '/') || str_starts_with($url, '//')
+        || preg_match('/[\\\\\x00-\x20\x7f]/', $url) || str_contains(rawurldecode($url), '\\')
+        || str_starts_with(rawurldecode($url), '//')) return 'projects';
+    return $url;
+}
