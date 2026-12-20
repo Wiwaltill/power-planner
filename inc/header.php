@@ -41,7 +41,7 @@ $documentTitle = ($pageTitle !== '' && $pageTitle !== APP_NAME ? $pageTitle . ' 
 ?>
 <!doctype html>
 <html lang="de" data-theme-default="<?= e($portalBrand['theme'] ?? 'system') ?>">
-<head>
+<head><script src="<?= e(app_asset_url('assets/js/password-visibility.js')) ?>" defer></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= e($documentTitle) ?></title><link rel="icon" type="image/png" sizes="32x32" href="<?= e(app_asset_url('assets/stromplaner-tab.png')) ?>">

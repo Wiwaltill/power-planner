@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 <!doctype html>
 <html lang="de">
-<head>
+<head><script src="assets/js/password-visibility.js" defer></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Einrichtung · Stromplaner</title><link rel="icon" type="image/png" sizes="32x32" href="assets/stromplaner-tab.png?v=2">
