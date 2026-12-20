@@ -146,3 +146,7 @@ Release-Erstellung: Die Versionsnummer im Manifest muss dem stabilen Tag entspre
 Private Status- und Backup-Pfade: Produktionsportal `.portal-updater/` oberhalb von `public/`; Production Cloud `.portal-updater/` im privaten `storage`-Ordner; Stromplaner im vorhandenen `UPDATE_BACKUP_DIR` beziehungsweise dessen bisherigem privaten Standardordner außerhalb des Webroots; vCard CMS weiterhin im privaten `data/`-Ordner. Statusdateien und Backups nicht öffentlich ausliefern und bei manueller Aktualisierung erhalten.
 
 Footer und Updates verwenden gemeinsame Vorlagen in `portal-updater/`: Copyright, GitHub und für Admins Updates. Der Footer führt keine Release-Abfragen durch und zeigt keine ungeprüfte „Aktuell“-Plakette. Die Versionsanzeige steht ausschließlich auf der Update-Seite. Der alte vCard-Updater wurde entfernt; beim ersten Update wird seine Datei ebenfalls mitgesichert und gelöscht.
+
+## Lokale Anmeldung
+
+Bei der lokalen Anmeldung kannst du E-Mail-Adresse oder Benutzername verwenden. Einen optionalen lokalen Benutzernamen legst du unter **Profil / Mein Konto** fest (3–64 Zeichen aus a–z, 0–9, Punkt, Bindestrich oder Unterstrich). Bestehende Konten behalten ihre E-Mail-Anmeldung. Der lokale Benutzername ist unabhängig vom Portal-Konto; SSO-Konten melden sich weiterhin über das Produktionsportal an.

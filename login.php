@@ -13,12 +13,11 @@ if ($portalLogin && $_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['local'] ?? n
 $error = $_SESSION['portal_login_error'] ?? '';
 unset($_SESSION['portal_login_error']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim((string)($_POST['email'] ?? ''));
+    $email = is_string($_POST['email'] ?? null) ? strtolower(trim($_POST['email'])) : '';
     $password = (string)($_POST['password'] ?? '');
     $pdo = db();
-    $stmt = $pdo->prepare('SELECT id, password_hash FROM users WHERE email = ? AND active = 1 AND portal_identity IS NULL');
-    $stmt->execute([$email]);
-    $user = $stmt->fetch();
+    $user = PortalLocalLogin\account($pdo, $email);
+    if ($user && $user['portal_identity'] !== null) $user = null;
     $bucket = $user ? 'user:' . $user['id'] : 'email:' . strtolower($email);
     $retryAfter = reserve_login_attempt($pdo, $bucket);
     if ($retryAfter > 0) {
@@ -32,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             login_user((int)$user['id']);
             header('Location: projects'); exit;
         }
-        $error = 'E-Mail oder Passwort ist falsch.';
+        $error = 'Benutzername, E-Mail oder Passwort ist falsch.';
     }
 }
 $pageTitle = 'Login'; $activePage = 'login'; require __DIR__ . '/inc/header.php';
@@ -41,7 +40,7 @@ $pageTitle = 'Login'; $activePage = 'login'; require __DIR__ . '/inc/header.php'
 <h1 class="h3 mb-3">Login</h1>
 <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
 <form method="post" class="row g-3"><?= csrf_field() ?>
-  <div class="col-12"><label class="form-label">E-Mail</label><input class="form-control" type="email" name="email" required></div>
+  <div class="col-12"><label class="form-label">Benutzername oder E-Mail</label><input class="form-control" type="text" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></div>
   <div class="col-12"><label class="form-label">Passwort</label><input class="form-control" type="password" name="password" required></div>
   <div class="col-12"><button class="btn btn-primary w-100">Einloggen</button></div>
 </form>

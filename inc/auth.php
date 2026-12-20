@@ -3,6 +3,7 @@ require_once __DIR__ . '/security.php';
 start_app_session();
 verify_csrf_request(defined('APP_JSON_API'));
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/local-login.php';
 require_once __DIR__ . '/migrations.php';
 function current_user(): ?array {
     ensure_schema();

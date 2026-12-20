@@ -10,6 +10,10 @@ $portalManaged = $user['portal_identity'] !== null || portal_sso_config() !== nu
 if (!$portalManaged && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     try {
+        if ($action === 'local_username') {
+            PortalLocalLogin\saveUsername(db(), (int)$user['id'], $_POST['local_username'] ?? '');
+            $success = 'Benutzername gespeichert.';
+        }
         if ($action === 'save_avatar') {
             profile_avatar_save((int)$user['id'], $_FILES['avatar'] ?? []);
             $success = 'Profilbild gespeichert.';
@@ -98,6 +102,7 @@ require __DIR__ . '/inc/header.php';
     <?php endif; ?>
   </section>
   <?php if (!$portalManaged): ?>
+<section class="card card-body mb-4"><h2 class="h5">Lokaler Benutzername</h2><form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="local_username"><label class="form-label d-block">Benutzername<input class="form-control" name="local_username" maxlength="64" autocomplete="username" value="<?= e(PortalLocalLogin\username(db(), (int)$user['id'])) ?>"></label><p class="form-text">Optional: 3–64 Zeichen (a–z, 0–9, Punkt, Bindestrich, Unterstrich). Die Anmeldung per E-Mail bleibt möglich.</p><button class="btn btn-primary">Benutzername speichern</button></form></section>
   <div class="row g-4">
     <div class="col-lg-6">
       <div class="card p-4 h-100">
