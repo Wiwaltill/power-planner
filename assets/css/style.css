@@ -150,7 +150,7 @@ body > main.container.system-page { max-width: 960px; }
   text-decoration: underline;
   text-underline-offset: .25em;
 }
-.app-navbar .navbar-toggler { color: var(--brand-header-ink); padding: .3rem .6rem; }
+
 .app-navbar .header-logo { height: 36px; max-width: 120px; }
 .nav-profile-initial {
   position: relative;
@@ -276,3 +276,15 @@ html[aria-busy="true"] { cursor: progress; }
 @media print {
   .print-device-list-title { break-before: page; page-break-before: always; break-after: avoid; }
 }
+
+/* Consistent mobile navigation across the portal tools. */
+.navbar .navbar-toggler {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: .3rem .6rem;
+    color: var(--bs-navbar-color);
+    border-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+.navbar .navbar-toggler :is(i, svg) { width: 1.5rem; height: 1.5rem; font-size: 1.5rem; line-height: 1; }
+@media (min-width: 1200px) { .navbar.navbar-expand-xl .navbar-toggler { display: none; } }
