@@ -37,7 +37,7 @@ $portalLogoUrl = $portalBrand['logo_url'] ?? '';
 $companyLogoUrl = !$brandOverrides || $brandOverrides['logo_source'] === 'stromplaner'
     ? $stromplanerLogoUrl : $portalLogoUrl;
 $currentAvatarUrl = $user ? profile_avatar_url($user, $headerPortal) : '';
-$documentTitle = ($pageTitle !== APP_NAME ? $pageTitle . ' · ' : '') . corporate_title($headerBrand);
+$documentTitle = ($pageTitle !== '' && $pageTitle !== APP_NAME ? $pageTitle . ' · ' : '') . APP_NAME . ($headerBrand['company_name'] !== '' ? ' · ' . $headerBrand['company_name'] : '');
 ?>
 <!doctype html>
 <html lang="de" data-theme-default="<?= e($portalBrand['theme'] ?? 'system') ?>">
