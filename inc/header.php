@@ -61,7 +61,7 @@ $currentAvatarUrl = $user ? profile_avatar_url($user, $headerPortal) : '';
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= e($pageTitle) ?></title><link rel="icon" type="image/svg+xml" href="<?= e(app_asset_url('assets/stromplaner.svg')) ?>?v=1">
+  <title><?= e($pageTitle) ?></title><link rel="icon" type="image/svg+xml" href="<?= e(app_asset_url('assets/stromplaner-favicon.svg')) ?>?v=1">
   <script src="<?= e(app_asset_url('assets/js/theme.js')) ?>"></script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="<?= e(app_asset_url('assets/css/style.css')) ?>" rel="stylesheet">
