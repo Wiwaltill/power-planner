@@ -1,6 +1,6 @@
 <?php
 if (!defined('APP_GITHUB_URL')) { define('APP_GITHUB_URL', 'https://github.com/Wiwaltill/power-planner/'); }
-if (!defined('APP_VERSION')) { define('APP_VERSION', '2.0.0'); }
+if (!defined('APP_VERSION')) { $manifest = json_decode((string)@file_get_contents(dirname(__DIR__).'/portal-version.json'),true); define('APP_VERSION', is_string($manifest['version'] ?? null) ? $manifest['version'] : '2.0.0'); }
 function e($value): string { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
 function json_response($data, int $status = 200): void {
     http_response_code($status);
