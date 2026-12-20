@@ -55,13 +55,14 @@ $portalLogoUrl = $portalBrand['logo_url'] ?? '';
 $companyLogoUrl = !$brandOverrides || $brandOverrides['logo_source'] === 'stromplaner'
     ? $stromplanerLogoUrl : $portalLogoUrl;
 $currentAvatarUrl = $user ? profile_avatar_url($user, $headerPortal) : '';
+$documentTitle = ($pageTitle !== APP_NAME ? $pageTitle . ' · ' : '') . corporate_title($headerBrand);
 ?>
 <!doctype html>
 <html lang="de" data-theme-default="<?= e($portalBrand['theme'] ?? 'system') ?>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= e($pageTitle) ?></title><link rel="icon" type="image/png" sizes="32x32" href="<?= e(app_asset_url('assets/stromplaner-tab.png')) ?>">
+  <title><?= e($documentTitle) ?></title><link rel="icon" type="image/png" sizes="32x32" href="<?= e(app_asset_url('assets/stromplaner-tab.png')) ?>">
   <script src="<?= e(app_asset_url('assets/js/theme.js')) ?>"></script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="<?= e(app_asset_url('assets/css/style.css')) ?>" rel="stylesheet">
