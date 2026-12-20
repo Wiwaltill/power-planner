@@ -29,14 +29,11 @@ body { background: var(--app-bg); }
 .device-option { border-left: 0; border-right: 0; }
 #deviceDropdownLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; max-width: calc(100% - 1.5rem); }
 .device-dropdown .dropdown-toggle { min-height: 38px; display: flex; align-items: center; justify-content: space-between; }
-.app-footer { background: #fff; border-top: 1px solid #e2e8f0; }
-.app-footer a { color: inherit; text-decoration: none; font-weight: 600; }
-.app-footer a:hover { text-decoration: underline; }
 .print-area { display: none; }
 @media print {
   @page { size: A4; margin: 10mm; }
   body { background: #fff; color: #111; font-size: 8.5pt; }
-  nav, main > .row, main > .card, .btn, .navbar, .app-footer { display: none !important; }
+  nav, main > .row, main > .card, .btn, .navbar { display: none !important; }
   main { max-width: none !important; width: 100% !important; padding: 0 !important; }
   .print-area { display: block !important; }
   .print-area img { max-width: 45mm !important; max-height: 18mm !important; width: auto !important; height: auto !important; object-fit: contain !important; page-break-inside: avoid; }
@@ -203,7 +200,7 @@ body > main.container.system-page { max-width: 960px; }
 .brand-setting-logo { display: block; max-width: 180px; max-height: 70px; object-fit: contain; }
 .brand-picker { min-width: 0; }
 .brand-picker summary:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
-[data-bs-theme="dark"] :is(.project-hero, .phase-board-header, .plan-card, .plan-remarks, .empty-phase, .metric-card, .qr-card, .app-footer) {
+[data-bs-theme="dark"] :is(.project-hero, .phase-board-header, .plan-card, .plan-remarks, .empty-phase, .metric-card, .qr-card) {
   background: var(--bs-tertiary-bg);
   border-color: var(--bs-border-color);
   color: var(--bs-body-color);

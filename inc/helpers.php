@@ -1,5 +1,4 @@
 <?php
-if (!defined('APP_GITHUB_URL')) { define('APP_GITHUB_URL', 'https://github.com/Wiwaltill/power-planner/'); }
 if (!defined('APP_VERSION')) { $manifest = json_decode((string)@file_get_contents(dirname(__DIR__).'/portal-version.json'),true); define('APP_VERSION', is_string($manifest['version'] ?? null) ? $manifest['version'] : '2.0.0'); }
 function e($value): string { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
 function json_response($data, int $status = 200): void {
@@ -131,98 +130,6 @@ function duplicate_project(int $projectId, int $userId): int {
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
-}
-
-
-function app_version_clean(string $version): string {
-    return ltrim(trim($version), "vV \t\n\r\0\x0B");
-}
-function app_version_is_newer(string $remote, string $local): bool {
-    return version_compare(app_version_clean($remote), app_version_clean($local), '>');
-}
-function github_repo_from_url(string $url): string {
-    $path = trim((string)parse_url($url, PHP_URL_PATH), '/');
-    $parts = explode('/', $path);
-    if (count($parts) >= 2) return $parts[0] . '/' . $parts[1];
-    return 'Wiwaltill/power-planner';
-}
-function http_get_json_cached(string $url, int $timeout = 10): ?array {
-    $headers = [
-        'User-Agent: Power-Planner-Updater/' . APP_VERSION,
-        'Accept: application/vnd.github+json, application/json',
-        'X-GitHub-Api-Version: 2022-11-28'
-    ];
-    $body = false;
-    if (function_exists('curl_init')) {
-        $ch = curl_init($url);
-        $opts = [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_CONNECTTIMEOUT => $timeout,
-            CURLOPT_TIMEOUT => $timeout,
-            CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_USERAGENT => 'PowerPlanner-Updater/' . APP_VERSION,
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2,
-        ];
-        if (defined('CURLOPT_IPRESOLVE')) { $opts[CURLOPT_IPRESOLVE] = CURL_IPRESOLVE_V4; }
-        curl_setopt_array($ch, $opts);
-        $body = curl_exec($ch);
-        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-        if ($body === false || $code < 200 || $code >= 300) return null;
-    } elseif (ini_get('allow_url_fopen')) {
-        $context = stream_context_create(['http' => [
-            'method' => 'GET',
-            'timeout' => $timeout,
-            'header' => implode("\r\n", $headers) . "\r\n",
-            'ignore_errors' => true,
-        ]]);
-        $body = @file_get_contents($url, false, $context);
-        if ($body === false) return null;
-    } else {
-        return null;
-    }
-    $data = json_decode((string)$body, true);
-    return is_array($data) ? $data : null;
-}
-function latest_release_cached(bool $force = false): ?array {
-    try {
-        ensure_schema();
-        $cacheRaw = setting_get('github_latest_release_cache', '');
-        if (!$force && $cacheRaw !== '') {
-            $cache = json_decode($cacheRaw, true);
-            if (is_array($cache) && !empty($cache['checked_at']) && is_array($cache['release'] ?? null)) {
-                $age = time() - (int)$cache['checked_at'];
-                $cachedRelease = $cache['release'];
-                $cachedTag = (string)($cachedRelease['tag_name'] ?? '');
-
-                // Wenn der Cache bereits ein Update zeigt, kann er länger genutzt werden.
-                if ($cachedTag !== '' && app_version_is_newer($cachedTag, APP_VERSION) && $age < 3600) {
-                    return $cachedRelease;
-                }
-
-                // Wenn der Cache "kein Update" sagt, nur sehr kurz cachen.
-                // So bleibt der Footer mit der Updater-Seite synchron und hängt nicht 24h auf "Aktuell" fest.
-                if ($cachedTag !== '' && !app_version_is_newer($cachedTag, APP_VERSION) && $age < 60) {
-                    return $cachedRelease;
-                }
-            }
-        }
-        $repo = github_repo_from_url(APP_GITHUB_URL);
-        $release = http_get_json_cached('https://api.github.com/repos/' . $repo . '/releases/latest');
-        if (!$release || empty($release['tag_name'])) return null;
-        setting_set('github_latest_release_cache', json_encode(['checked_at' => time(), 'release' => $release], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
-        return $release;
-    } catch (Throwable $e) {
-        return null;
-    }
-}
-function available_update_info(): ?array {
-    $release = latest_release_cached(false);
-    if (!$release || empty($release['tag_name'])) return null;
-    if (!app_version_is_newer((string)$release['tag_name'], APP_VERSION)) return null;
-    return $release;
 }
 
 
