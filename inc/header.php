@@ -31,25 +31,7 @@ $primaryRgb = implode(',', array_map('hexdec', str_split(substr($headerBrand['pr
 $mainLinks = ['projects' => ['folder2-open', 'Projekte'], 'archive' => ['archive', 'Archiv'], 'devices' => ['lightning-charge', 'Geräte'], 'trash' => ['trash3', 'Papierkorb']];
 if (($user['role'] ?? '') === 'admin') $mainLinks['users'] = ['person-gear', 'Team'];
 function nav_active(string $page, string $active): string { return $page === $active ? ' active' : ''; }
-$basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
-if ($basePath === '') { $basePath = ''; }
-function app_url(string $path = ''): string {
-    global $basePath;
-    return ($basePath === '' ? '' : $basePath) . '/' . ltrim($path, '/');
-}
-function app_full_url(string $path = ''): string {
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    return $scheme . '://' . $host . app_url($path);
-}
-function app_asset_url(string $path = ''): string {
-    $url = app_url($path);
-    $file = dirname(__DIR__) . '/' . ltrim($path, '/');
-    if (is_file($file)) {
-        $url .= (str_contains($url, '?') ? '&' : '?') . 'v=' . filemtime($file);
-    }
-    return $url;
-}
+$basePath = app_base_path();
 $stromplanerLogoUrl = app_asset_url('assets/stromplaner.svg');
 $portalLogoUrl = $portalBrand['logo_url'] ?? '';
 $companyLogoUrl = !$brandOverrides || $brandOverrides['logo_source'] === 'stromplaner'

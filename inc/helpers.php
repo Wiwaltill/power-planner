@@ -1,5 +1,26 @@
 <?php
 if (!defined('APP_VERSION')) { $manifest = json_decode((string)@file_get_contents(dirname(__DIR__).'/portal-version.json'),true); define('APP_VERSION', is_string($manifest['version'] ?? null) ? $manifest['version'] : '2.0.0'); }
+function app_base_path(): string {
+    $directory = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
+    return $directory === '.' ? '' : rtrim($directory, '/');
+}
+function app_url(string $path = ''): string {
+    return app_base_path() . '/' . ltrim($path, '/');
+}
+function app_full_url(string $path = ''): string {
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    return $scheme . '://' . $host . app_url($path);
+}
+function app_asset_url(string $path = ''): string {
+    $url = app_url($path);
+    $file = dirname(__DIR__) . '/' . ltrim($path, '/');
+    if (is_file($file)) {
+        $url .= (str_contains($url, '?') ? '&' : '?') . 'v=' . filemtime($file);
+    }
+    return $url;
+}
+
 function e($value): string { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
 function json_response($data, int $status = 200): void {
     http_response_code($status);
