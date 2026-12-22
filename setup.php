@@ -1,4 +1,5 @@
 <?php
+header('X-Robots-Tag: noindex, nofollow');
 $async = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
 if ($async) define('APP_JSON_API', true);
 require_once __DIR__ . '/inc/auth.php';

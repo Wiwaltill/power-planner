@@ -1,4 +1,5 @@
 <?php
+header('X-Robots-Tag: noindex, nofollow');
 $configPath = __DIR__ . '/config/config.php';
 $lockPath = __DIR__ . '/config/installed.lock';
 if (file_exists($configPath) && file_exists($lockPath)) {
