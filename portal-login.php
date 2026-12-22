@@ -65,6 +65,7 @@ try {
         throw new DomainException('Bitte den Dienste-Zugang mit demselben Portalkonto erneuern.');
     }
     login_user($localId);
+    $_SESSION['portal_auth'] = ['connection'=>portal_sso_fingerprint($config), 'sub'=>$identity['sub']];
     $_SESSION['portal_services_auto_after'] = time() + 600;
     $services = portal_services_identity($config, $identity);
     if ($services !== null) $_SESSION['portal_service_menu'] = $services;

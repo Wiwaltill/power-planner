@@ -2,6 +2,7 @@
 require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
 require_once __DIR__ . '/inc/phase-overview.php';
+require_once __DIR__ . '/inc/login-rate-limit.php';
 ensure_schema();
 header('Referrer-Policy: no-referrer');
 $liveRequest = ($_GET['live'] ?? '') === '1';
@@ -25,7 +26,12 @@ if (public_project_requires_password($project)) {
     $error = '';
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $password = (string)($_POST['share_password'] ?? '');
-        if (public_project_password_ok($project, $password)) {
+        $retryAfter = reserve_login_attempt(db(), 'share:' . $project['id'] . ':' . ($_SERVER['REMOTE_ADDR'] ?? ''));
+        if ($retryAfter > 0) {
+            http_response_code(429);
+            header('Retry-After: ' . $retryAfter);
+            $error = 'Zu viele Anmeldeversuche. Bitte später erneut versuchen.';
+        } elseif (public_project_password_ok($project, $password)) {
             $_SESSION[$sessionKey] = $passwordHash;
             $ok = true;
         } else {

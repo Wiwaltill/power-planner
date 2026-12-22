@@ -57,6 +57,7 @@ if (!$portalManaged && $_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $stmt = db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
             $stmt->execute([password_hash($newPassword, PASSWORD_DEFAULT), (int)$user['id']]);
+            login_user((int)$user['id']);
             $success = 'Passwort wurde aktualisiert.';
         }
     } catch (Throwable $e) {

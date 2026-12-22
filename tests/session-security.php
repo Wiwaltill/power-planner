@@ -1,0 +1,47 @@
+<?php
+declare(strict_types=1);
+$root = sys_get_temp_dir().'/power-session-test-'.bin2hex(random_bytes(6));
+mkdir($root.'/inc/portal-updater',0700,true);
+foreach (['auth.php','security.php','local-login.php','portal-session-access.php'] as $file) copy(__DIR__.'/../inc/'.$file,$root.'/inc/'.$file);
+copy(__DIR__.'/../inc/portal-updater/maintenance.php',$root.'/inc/portal-updater/maintenance.php');
+file_put_contents($root.'/inc/db.php', '<?php function db(): PDO {return $GLOBALS["sessionTestDb"];}');
+file_put_contents($root.'/inc/migrations.php', '<?php function ensure_schema(): void {}');
+file_put_contents($root.'/inc/portal-sso.php', '<?php function portal_sso_config(): ?array { return ["portal_url"=>"https://portal.example.test","client_id"=>"service"]; } function portal_sso_enabled(?array $c):bool{return $c!==null;} function portal_sso_fingerprint(array $c):string{return "binding";} function portal_sso_request(array $c,string $a):array{return $GLOBALS["sessionPortalReply"];}');
+register_shutdown_function(static function() use($root): void {
+    foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $p) $p->isDir()?rmdir($p->getPathname()):unlink($p->getPathname());
+    rmdir($root);
+});
+$_SERVER['REQUEST_METHOD']='GET';
+$sessionTestDb=new PDO('sqlite::memory:');$sessionTestDb->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE,PDO::FETCH_ASSOC);
+$sessionTestDb->exec('CREATE TABLE users (id INTEGER PRIMARY KEY,name TEXT,email TEXT,role TEXT,portal_identity TEXT,password_hash TEXT,active INTEGER)');
+$sessionTestDb->exec("INSERT INTO users VALUES (1,'Test','user@example.test','admin',NULL,'first-hash',1)");
+require $root.'/inc/auth.php';
+function check(bool $ok,string $message):void {if(!$ok)throw new RuntimeException($message);}
+login_user(1);
+check(current_user()['id']===1 && !isset(current_user()['password_hash']),'Login must establish bound session without exposing hash');
+$_SESSION['expires']=time()-1;
+check(current_user()===null && !isset($_SESSION['user_id']),'Expired session must be rejected');
+login_user(1);
+$sessionTestDb->exec("UPDATE users SET password_hash='second-hash' WHERE id=1");
+check(current_user()===null,'Changed password must revoke old session');
+login_user(1);
+check(current_user()['id']===1,'Fresh login with new credentials must work');
+$sessionTestDb->exec("UPDATE users SET role='user' WHERE id=1");
+check(current_user()['role']==='user','Role changes must apply on next check');
+$sessionTestDb->exec('UPDATE users SET active=0 WHERE id=1');
+check(current_user()===null,'Deactivation must revoke session');
+$sessionTestDb->exec('UPDATE users SET active=1 WHERE id=1');
+$_SESSION=['user_id'=>1];
+check(current_user()===null,'Legacy unbound sessions must require reauthentication');
+login_user(1);
+$sessionPortalReply=['issuer'=>'https://portal.example.test','client_id'=>'service','accounts'=>[['sub'=>'42']]];
+$_SESSION['portal_auth']=['connection'=>'binding','sub'=>'42'];
+check(current_user()['id']===1,'Granted SSO session allowed');
+$_SESSION['portal_access_check']['checked_at']=time()-60;
+$sessionPortalReply['accounts']=[];
+check(current_user()===null && !isset($_SESSION['portal_auth']),'Revoked grant must end SSO session');
+login_user(1);
+check(current_user()['id']===1 && !isset($_SESSION['portal_auth']),'Local login must not inherit SSO identity');
+$_SESSION['portal_auth']=['connection'=>'old-binding','sub'=>'42'];
+check(current_user()===null,'Changed coupling must invalidate SSO session');
+echo "Session expiry, credential binding, role refresh and deactivation checks passed.\n";
