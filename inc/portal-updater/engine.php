@@ -17,12 +17,18 @@ function options(?array $value = null): array {
         if (!$parent || is_link($value['state'])) throw new RuntimeException('Privates Updateverzeichnis nicht verfügbar.');
         $state=$parent.'/'.basename($value['state']);
         if ($state===$web || str_starts_with($state,$web.'/')) throw new RuntimeException('Update-Backups müssen außerhalb des Webroots liegen.');
-        if (!is_dir($state) && !mkdir($state,0700,true)) throw new RuntimeException('Privates Updateverzeichnis nicht beschreibbar.');
-        if (realpath($state)!==$state || !is_writable($state)) throw new RuntimeException('Privates Updateverzeichnis ist nicht sicher beschreibbar.');
+        if (file_exists($state) ? (realpath($state)!==$state || !is_dir($state) || !is_writable($state)) : !is_writable($parent)) throw new RuntimeException('Privates Updateverzeichnis ist nicht sicher beschreibbar.');
         $config=$value+['protected'=>[], 'retired'=>[]];$config['root']=$root;$config['state']=$state;
     }
     if (!isset($config)) throw new RuntimeException('Updater nicht eingerichtet.');
     return $config;
+}
+function update_state_directory(): string {
+    $state = options()['state'];
+    if (is_link($state)) throw new RuntimeException('Unsicheres privates Updateverzeichnis.');
+    if (!is_dir($state) && !mkdir($state, 0700) && !is_dir($state)) throw new RuntimeException('Privates Updateverzeichnis nicht beschreibbar.');
+    if (realpath($state) !== $state || !is_writable($state)) throw new RuntimeException('Privates Updateverzeichnis ist nicht sicher beschreibbar.');
+    return $state;
 }
 function data_path(string $name): string { if(!preg_match('/^[a-z0-9.-]+$/D',$name)||in_array($name,['.','..'],true)) throw new RuntimeException('Ungültige Statusdatei.');return options()['state'].'/'.$name; }
 function load_json_file_path(string $path, array $fallback=[]): array {
@@ -32,6 +38,7 @@ function load_json_file_path(string $path, array $fallback=[]): array {
     if(!is_array($data))throw new RuntimeException('Ungültiger Updaterstatus.');return $data;
 }
 function save_json(string $name,array $value): void {
+    update_state_directory();
     $path=data_path($name);if(is_link($path))throw new RuntimeException('Unsichere Statusdatei.');
     $tmp=tempnam(options()['state'],'.state-');if(!$tmp)throw new RuntimeException('Statusdatei kann nicht angelegt werden.');
     try { $json=json_encode($value,JSON_THROW_ON_ERROR);if(file_put_contents($tmp,$json)!==strlen($json)||!chmod($tmp,0600)||!rename($tmp,$path))throw new RuntimeException('Statusdatei kann nicht gespeichert werden.'); }
@@ -55,6 +62,7 @@ function update_version(string $file = ''): array {
     return $value;
 }
 function update_directory(string $name): string {
+    update_state_directory();
     $path = data_path($name);
     if (is_link($path)) throw new RuntimeException('Unsafe update directory.');
     if (!is_dir($path) && !mkdir($path, 0700, true)) throw new RuntimeException(update_message('Update-Verzeichnis nicht beschreibbar.', 'Update directory is not writable.'));
@@ -132,7 +140,8 @@ function update_release(?callable $fetch = null): array {
     preg_match('/\A.{0,12000}/us', is_string($release['body'] ?? null) ? $release['body'] : '', $notes);
     $result = ['version'=>update_normalized_version($tag), 'tag'=>$tag, 'sha'=>$object['sha'], 'checked_at'=>gmdate('c'),
         'notes'=>$notes[0] ?? '', 'url'=>'https://github.com/' . options()['repository'] . '/releases/tag/' . rawurlencode($tag)];
-    save_json('update-release.json', $result);
+    $_SESSION['suite_update_release'][options()['root']] = $result;
+    if (is_dir(options()['state'])) save_json('update-release.json', $result);
     return $result;
 }
 function update_allowed_path(string $path): bool {

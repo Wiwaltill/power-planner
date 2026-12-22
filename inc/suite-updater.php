@@ -18,8 +18,9 @@ function suite_update_directory(): string {
         || in_array(basename($directory), ['.', '..'], true)) {
         throw new RuntimeException('UPDATE_BACKUP_DIR muss auf einen Ordner außerhalb des Webroots zeigen.');
     }
-    if (!is_dir($directory) && !@mkdir($directory, 0700) && !is_dir($directory)) {
-        throw new RuntimeException('Der private Backup-Ordner konnte nicht erstellt werden. Bitte UPDATE_BACKUP_DIR in config/config.php setzen.');
+    if (!file_exists($directory)) {
+        if (!is_writable($parent)) throw new RuntimeException('Der private Backup-Ordner kann hier nicht angelegt werden. Bitte UPDATE_BACKUP_DIR in config/config.php setzen.');
+        return $target;
     }
     $resolved = realpath($directory);
     if ($resolved !== $target || !is_writable($resolved)) {

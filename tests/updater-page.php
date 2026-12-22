@@ -21,6 +21,7 @@ $_SESSION=['csrf_token'=>str_repeat('a',64)];
 ob_start();require $fixture.'/updater.php';$html=ob_get_clean();
 if(!str_contains($html,'data-suite-updater')||!str_contains($html,'Auf Updates prüfen')||!str_contains($html,'action="/planner/updater"'))throw new RuntimeException('Updater GET did not render with a valid form URL.');
 if(app_url('projects')!=='/planner/projects'||app_base_path()!=='/planner')throw new RuntimeException('Subdirectory URL helpers failed before header loading.');
+if(is_dir($private))throw new RuntimeException('Updater GET must not create backup storage.');
 $_SERVER['SCRIPT_NAME']='/updater.php';
 if(app_url('updater')!=='/updater')throw new RuntimeException('Root installation URL failed.');
 $_SERVER['DOCUMENT_ROOT']='';
