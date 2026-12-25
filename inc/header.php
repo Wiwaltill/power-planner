@@ -86,7 +86,7 @@ $documentTitle = ($pageTitle !== '' && $pageTitle !== APP_NAME ? $pageTitle . ' 
             <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
               <i class="bi bi-grid-3x3-gap-fill" aria-hidden="true"></i><span>Dienste</span>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-label="Dienste">
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm portal-services-menu" aria-label="Dienste">
               <li><a class="dropdown-item d-flex gap-2" href="<?= e($headerPortal['portal_url']) ?>" target="_blank" rel="noopener noreferrer"><i class="bi bi-house-door" aria-hidden="true"></i><span>Produktionsportal<span class="visually-hidden"> (öffnet in einem neuen Tab)</span></span></a></li>
               <?php if ($portalServicesStatus['message'] ?? ''): ?>
                 <li><span class="dropdown-item-text small text-body-secondary" role="status"><?= e($portalServicesStatus['message']) ?></span></li>
