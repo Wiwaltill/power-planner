@@ -6,14 +6,14 @@ require_once __DIR__ . '/inc/login-rate-limit.php';
 require_once __DIR__ . '/inc/portal-sso.php';
 header('Cache-Control: no-store');
 if (current_user()) { header('Location: projects'); exit; }
-$portalLogin = portal_sso_enabled(portal_sso_config());
-if ($portalLogin && $_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['local'] ?? null) !== '1') {
+$portalLogin = !empty(portal_sso_config()['enabled']);
+if ($portalLogin && !isset($_SESSION['portal_login_error'])) {
     header('Location: portal-login', true, 303);
     exit;
 }
 $error = $_SESSION['portal_login_error'] ?? '';
 unset($_SESSION['portal_login_error']);
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (!$portalLogin && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = is_string($_POST['email'] ?? null) ? strtolower(trim($_POST['email'])) : '';
     $password = (string)($_POST['password'] ?? '');
     $pdo = db();
@@ -40,11 +40,11 @@ $pageTitle = 'Login'; $activePage = 'login'; require __DIR__ . '/inc/header.php'
 <main class="container py-5 flex-grow-1"><div class="row justify-content-center"><div class="col-md-5"><div class="card p-4">
 <h1 class="h3 mb-3">Login</h1>
 <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
-<form method="post" class="row g-3"><?= csrf_field() ?>
+<?php if (!$portalLogin): ?><form method="post" class="row g-3"><?= csrf_field() ?>
   <div class="col-12"><label class="form-label">Benutzername oder E-Mail</label><input class="form-control" type="text" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></div>
   <div class="col-12"><label class="form-label">Passwort</label><input class="form-control" type="password" name="password" required></div>
   <div class="col-12"><button class="btn btn-primary w-100">Einloggen</button></div>
-</form>
+</form><?php endif ?>
 <?php if ($portalLogin): ?>
 <a class="btn btn-outline-primary w-100 mt-3" href="<?= e(app_url('portal-login')) ?>">Mit dem Produktionsportal anmelden</a>
 <?php endif; ?>

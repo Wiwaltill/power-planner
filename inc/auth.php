@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/security.php';
 start_app_session();
-verify_csrf_request(defined('APP_JSON_API'));
+if (!defined('PORTAL_SAML_CALLBACK')) verify_csrf_request(defined('APP_JSON_API'));
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/local-login.php';
 require_once __DIR__ . '/migrations.php';
@@ -17,6 +17,8 @@ function current_user(): ?array {
         unset($_SESSION['user_id'], $_SESSION['credential'], $_SESSION['expires'], $_SESSION['portal_auth'], $_SESSION['portal_service_menu']);
         return null;
     }
+    require_once __DIR__.'/portal-sso.php';
+    if(!empty(portal_sso_config()['enabled']) && !isset($_SESSION['portal_auth'])) {unset($_SESSION['user_id'],$_SESSION['credential'],$_SESSION['expires']);return null;}
     if (isset($_SESSION['portal_auth'])) {
         require_once __DIR__ . '/portal-sso.php';
         require_once __DIR__ . '/portal-session-access.php';
@@ -35,6 +37,8 @@ function current_user(): ?array {
 function require_login(): array {
     $user = current_user();
     if (!$user) {
+        require_once __DIR__.'/saml/SamlSp.php';
+        $_SESSION['portal_return_to']=PortalSuiteSaml\SamlSp::returnTarget($_SERVER['REQUEST_URI']??null,'projects');
         header('Location: login');
         exit;
     }

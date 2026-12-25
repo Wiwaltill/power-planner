@@ -2,6 +2,9 @@
 declare(strict_types=1);
 header('X-Robots-Tag: noindex, nofollow');
 
+require_once __DIR__.'/inc/saml/SamlSp.php';
+PortalSuiteSaml\SamlSp::bridge();
+define('PORTAL_SAML_CALLBACK',true);
 require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/portal-sso.php';
 require_once __DIR__ . '/inc/portal-users.php';
@@ -9,57 +12,36 @@ require_once __DIR__ . '/inc/portal-users.php';
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
 
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-    header('Allow: GET');
+if (!in_array($_SERVER['REQUEST_METHOD'],['GET','POST'],true)) {
+    header('Allow: GET, POST');
     http_response_code(405);
     exit;
 }
 $existingUser = current_user();
-$serviceRefresh = $existingUser && (isset($_GET['refresh_services']) || !empty($_SESSION['portal_login_pending']['user_id']));
-if ($existingUser && !$serviceRefresh) {
+$serviceRefresh = $existingUser && isset($_GET['refresh_services']);
+if ($existingUser && !$serviceRefresh && $_SERVER['REQUEST_METHOD']==='GET') {
     header('Location: projects', true, 303);
     exit;
 }
 $config = portal_sso_config();
 if (!portal_sso_enabled($config)) {
+    if(!empty($config['enabled']))$_SESSION['portal_login_error']='Die Portalverbindung benötigt HTTPS und die erforderlichen PHP-Erweiterungen.';
     header('Location: login?local=1', true, 303);
     exit;
 }
 
 try {
-    if (!isset($_GET['code']) && !isset($_GET['state']) && !isset($_GET['error'])) {
-        $state = bin2hex(random_bytes(32));
-        $verifier = bin2hex(random_bytes(32));
-        $_SESSION['portal_login_pending'] = [
-            'state' => $state,
-            'verifier' => $verifier,
-            'expires' => time() + 600,
-            'connection' => portal_sso_fingerprint($config),
-            'user_id' => $serviceRefresh ? (int)$existingUser['id'] : null,
-            'return_to' => $serviceRefresh ? portal_services_return_url($_SESSION['portal_services_return_to'] ?? '/projects') : 'projects',
-        ];
-        unset($_SESSION['portal_services_return_to']);
-        $_SESSION['portal_services_auto_after'] = time() + 600;
-        $query = http_build_query([
-            'client_id' => $config['client_id'],
-            'state' => $state,
-            'challenge' => hash('sha256', $verifier),
-        ], '', '&', PHP_QUERY_RFC3986);
-        header('Location: ' . $config['portal_url'] . '?' . $query, true, 303);
-        exit;
+    if ($_SERVER['REQUEST_METHOD']==='GET') {
+        $reply=portal_sso_request($config,'connection');
+        if(($reply['issuer']??null)!==$config['portal_url'] || ($reply['client_id']??null)!==$config['client_id'])throw new DomainException('Die Kopplung wurde nicht bestätigt.');
+        $return=$serviceRefresh ? portal_services_return_url($_SESSION['portal_services_return_to']??'/projects') : ($_SESSION['portal_return_to']??'projects');
+        unset($_SESSION['portal_services_return_to'],$_SESSION['portal_return_to']);
+        header('Location: '.PortalSuiteSaml\SamlSp::begin($config['portal_url'],portal_sso_callback_url(),$reply['saml']??[],portal_sso_fingerprint($config),$return,['user_id'=>$serviceRefresh?(int)$existingUser['id']:null]),true,303); exit;
     }
-
-    $pending = $_SESSION['portal_login_pending'] ?? null;
-    unset($_SESSION['portal_login_pending']);
-    $state = $_GET['state'] ?? null;
-    $code = $_GET['code'] ?? null;
-    if (!$pending || $pending['expires'] <= time()
-        || !hash_equals($pending['connection'], portal_sso_fingerprint($config))
-        || !portal_sso_token($state) || !hash_equals($pending['state'], $state) || !portal_sso_token($code)) {
-        throw new DomainException('Die Portalanmeldung ist abgelaufen oder ungültig. Bitte starte sie erneut.');
-    }
-
-    $identity = portal_sso_request($config, 'exchange', ['code' => $code, 'verifier' => $pending['verifier']]);
+    $claim=PortalSuiteSaml\SamlSp::consume(portal_sso_fingerprint($config));
+    $pending=$claim['context']??[];$serviceRefresh=!empty($pending['user_id']);
+    $pending['return_to']=PortalSuiteSaml\SamlSp::returnTarget($claim['return_to'],'projects');
+    $identity=PortalSuiteSaml\SamlSp::identity($claim,portal_sso_request($config,'saml-session',['code'=>$claim['code'],'sub'=>$claim['sub']]),$config['portal_url']);
     $localId = portal_local_user($config, $identity);
     if (!empty($pending['user_id']) && (!$existingUser || (int)$existingUser['id'] !== (int)$pending['user_id'] || $localId !== (int)$pending['user_id'])) {
         throw new DomainException('Bitte den Dienste-Zugang mit demselben Portalkonto erneuern.');

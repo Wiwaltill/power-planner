@@ -6,7 +6,7 @@ foreach (['auth.php','security.php','local-login.php','portal-session-access.php
 copy(__DIR__.'/../inc/portal-updater/maintenance.php',$root.'/inc/portal-updater/maintenance.php');
 file_put_contents($root.'/inc/db.php', '<?php function db(): PDO {return $GLOBALS["sessionTestDb"];}');
 file_put_contents($root.'/inc/migrations.php', '<?php function ensure_schema(): void {}');
-file_put_contents($root.'/inc/portal-sso.php', '<?php function portal_sso_config(): ?array { return ["portal_url"=>"https://portal.example.test","client_id"=>"service"]; } function portal_sso_enabled(?array $c):bool{return $c!==null;} function portal_sso_fingerprint(array $c):string{return "binding";} function portal_sso_request(array $c,string $a):array{return $GLOBALS["sessionPortalReply"];}');
+file_put_contents($root.'/inc/portal-sso.php', '<?php function portal_sso_config(): ?array { return ["portal_url"=>"https://portal.example.test","client_id"=>"service","enabled"=>!empty($GLOBALS["testPortalRequired"])]; } function portal_sso_enabled(?array $c):bool{return $c!==null;} function portal_sso_fingerprint(array $c):string{return "binding";} function portal_sso_request(array $c,string $a):array{return $GLOBALS["sessionPortalReply"];}');
 register_shutdown_function(static function() use($root): void {
     foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $p) $p->isDir()?rmdir($p->getPathname()):unlink($p->getPathname());
     rmdir($root);
@@ -19,6 +19,9 @@ require $root.'/inc/auth.php';
 function check(bool $ok,string $message):void {if(!$ok)throw new RuntimeException($message);}
 login_user(1);
 check(current_user()['id']===1 && !isset(current_user()['password_hash']),'Login must establish bound session without exposing hash');
+$testPortalRequired=true;
+check(current_user()===null,'Enabled SSO must invalidate an existing local session');
+$testPortalRequired=false;login_user(1);
 $_SESSION['expires']=time()-1;
 check(current_user()===null && !isset($_SESSION['user_id']),'Expired session must be rejected');
 login_user(1);

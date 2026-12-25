@@ -1,5 +1,7 @@
 # Power Planner
 
+Für die zusätzliche SAML-Anmeldung und die verbindliche SSO-Pflicht bei aktiver Kopplung gilt der [zentrale SAML-Leitfaden](https://github.com/Wiwaltill/sso/blob/main/integrations/saml.md). Zuerst das Portal mit PHP 8.3+ aktualisieren, anschließend dieses Tool (PHP 8.2+, OpenSSL, DOM, zlib, cURL). Bestehende Kontenzuordnungen und Rollen bleiben erhalten. Lokale Passwortanmeldungen und `local=1` sind bei aktiver Kopplung gesperrt; ohne aktive Kopplung bleibt die lokale Anmeldung verfügbar. Ein Portalausfall aktiviert keinen lokalen Zugang.
+
 Power Planner ist eine webbasierte Anwendung zur Planung und Dokumentation von Stromverteilungen für Veranstaltungen, Produktionen und temporäre Installationen.
 
 ## Leitfäden für Entwicklung und Portal-Integration
@@ -66,7 +68,7 @@ location ^~ /backups/ { deny all; }
 2. Im Produktionsportal unter **Team → Freigegebene Konten** die gewünschten Konten freigeben.
 3. Im Stromplaner Portal-Adresse, Dienst-ID und Kopplungsschlüssel eintragen. Die Anmeldung aktivieren. Freigegebene Konten werden beim Öffnen der Nutzerverwaltung und beim ersten Portal-Login automatisch mit der Rolle **Nutzer** angelegt. Unter **Nutzer** kannst du ihre Rolle ändern. Bereits manuell zugeordnete lokale Konten behalten ihre bisherige Zuordnung.
 
-Bei aktivem SSO öffnet `/login` das Portal. Das Passwortformular ist weiterhin unter `/login?local=1` erreichbar. Firmenname, Logo, Farben und Darstellungsstandard können optional vom Portal übernommen werden. Eine im Browser gewählte Darstellung hat Vorrang.
+Bei aktivem SSO öffnet `/login` das Portal. Bei aktiver Kopplung ist das lokale Passwortformular gesperrt, auch mit `local=1`. Firmenname, Logo, Farben und Darstellungsstandard können optional vom Portal übernommen werden. Eine im Browser gewählte Darstellung hat Vorrang.
 
 Bei bestehender Kopplung werden neue Konten im Produktionsportal freigegeben. Bei aktivem SSO bietet das Menü **Dienste** einen direkten Weg zum Portal. Nach der SSO-Anmeldung zeigt es zusätzlich die für das Portalkonto verfügbaren Dienste.
 
