@@ -115,11 +115,15 @@ function renderPrint(){
 }
 
 function render(){ renderCircuitSelects(); renderDeviceSelect(); renderPhaseBoards(); renderRows(); renderProjectMetrics(); renderProjectDevices(); renderPrint(); }
+let planLoaded = false;
 async function loadAll(){
+  const done = window.PortalUI?.busy(els.phaseBoards,{initial:!planLoaded,shape:'cards'});
+  try {
   const [library, snapshot] = await Promise.all([getJson(api.devices), getJson(`${apiBase}/plan-state?project_id=${projectId}`)]);
   devices = library; circuits = snapshot.circuits; plan = snapshot.items;
   if(!activeCircuit && circuits[0]) activeCircuit=circuits[0].id;
-  renderCategoryFilter(); render();
+  renderCategoryFilter(); render(); planLoaded=true;
+  } finally { done?.(); }
 }
 
 function registerDragAndDrop(){ if(!canEditProject) return; document.querySelectorAll('.plan-card').forEach(card=>{ card.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',card.dataset.id); card.classList.add('dragging');}); card.addEventListener('dragend',()=>card.classList.remove('dragging')); }); document.querySelectorAll('.phase-items').forEach(zone=>{ zone.addEventListener('dragover',e=>{e.preventDefault(); zone.closest('.phase-dropzone').classList.add('drag-over');}); zone.addEventListener('dragleave',()=>zone.closest('.phase-dropzone').classList.remove('drag-over')); zone.addEventListener('drop',async e=>{ e.preventDefault(); zone.closest('.phase-dropzone').classList.remove('drag-over'); const id=e.dataTransfer.getData('text/plain'); const i=plan.find(x=>String(x.id)===id); if(i) await savePatch(i,{phase:zone.dataset.phase,circuit_id:activeCircuit}); }); }); }

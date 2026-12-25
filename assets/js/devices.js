@@ -128,9 +128,11 @@ Object.keys(choices).forEach(id => {
   byId(`${id}Create`)?.addEventListener('click', () => createChoice(id));
 });
 
+let deviceListLoaded=false;
 async function loadDevices(){
-  devices = await fetchJson(apiUrl);
-  renderDevices();
+  const done=window.PortalUI?.busy(byId('deviceRows')?.closest('.table-responsive'),{initial:!deviceListLoaded});
+  try { devices = await fetchJson(apiUrl); renderDevices(); deviceListLoaded=true; }
+  finally { done?.(); }
 }
 
 function renderDevices(){

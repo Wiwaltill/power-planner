@@ -115,8 +115,9 @@
       headers.set('X-CSRF-Token', document.querySelector('meta[name="csrf-token"]').content);
     }
     pending++;
+    const done = !['GET','HEAD','OPTIONS'].includes(method) ? window.PortalUI?.busy(document.activeElement?.closest('form,button')) : null;
     try { return await fetch(url, {credentials: 'same-origin', ...options, headers}); }
-    finally { pending--; }
+    finally { pending--; done?.(); }
   }
 
   window.AppUI = {

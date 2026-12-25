@@ -35,7 +35,8 @@
       current.textContent = brand.textContent;
     }
     if (parsed.documentElement.dataset.themeDefault) document.documentElement.dataset.themeDefault = parsed.documentElement.dataset.themeDefault;
-    document.body.replaceWith(document.importNode(parsed.body, true));
+    if(window.PortalUI)window.PortalUI.morph(document.body,document.importNode(parsed.body,true));
+    else document.body.replaceWith(document.importNode(parsed.body,true));
     document.body.classList.remove('modal-open'); document.body.style.removeProperty('overflow'); document.body.style.removeProperty('padding-right');
     document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
     if (destination.pathname === location.pathname && destination.search === location.search) destination.hash = requested.hash || location.hash;
@@ -64,6 +65,7 @@
     if (preserveScroll) scrollTo(...scroll);
     else if (destination.hash) document.getElementById(destination.hash.slice(1))?.scrollIntoView();
     else scrollTo(0,0);
+    if(!preserveScroll){const target=document.querySelector('main h1,main');if(target){target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}}
   }
   async function visit(url, options = {}, preserveScroll = false, pop = false) {
     if (busy) return;
