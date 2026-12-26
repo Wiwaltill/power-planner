@@ -7,14 +7,16 @@ function suite_update_directory(): string {
     }
 
     $configured = defined('UPDATE_BACKUP_DIR') ? UPDATE_BACKUP_DIR : '';
-    $directory = $configured ?: dirname($appRoot) . '/stromplaner-backups-' . substr(hash('sha256', $appRoot), 0, 12);
+    $directory = $configured ?: $appRoot . '/.portal-updater';
     $parent = realpath(dirname($directory));
     $target = $parent === false ? '' : rtrim($parent, '/') . '/' . basename($directory);
+    $publicRoot = realpath($appRoot . '/public');
+    if ($publicRoot === false) throw new RuntimeException('Der öffentliche Anwendungsordner fehlt.');
     $insideWebroot = static fn(string $path): bool =>
         $path === $documentRoot || str_starts_with($path, rtrim($documentRoot, '/') . '/')
-        || $path === $appRoot || str_starts_with($path, $appRoot . '/');
+        || $path === $publicRoot || str_starts_with($path, $publicRoot . '/');
 
-    if (!str_starts_with($directory, '/') || $target === '' || $insideWebroot($target) || is_link($directory)
+    if (!str_starts_with($directory, '/') || $target === '' || $target === $appRoot || $insideWebroot($target) || is_link($directory)
         || in_array(basename($directory), ['.', '..'], true)) {
         throw new RuntimeException('UPDATE_BACKUP_DIR muss auf einen Ordner außerhalb des Webroots zeigen.');
     }

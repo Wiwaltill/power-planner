@@ -41,3 +41,5 @@ Temporary Items
 /config/installed.lock
 /uploads/
 /backups/
+
+/.portal-updater/

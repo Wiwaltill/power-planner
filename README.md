@@ -68,11 +68,13 @@ Für Apache muss `AllowOverride` für die mitgelieferten `.htaccess`-Dateien erl
 
 Den Stromplaner über HTTPS bereitstellen. Bei einem vorgeschalteten Reverse Proxy muss die vertrauenswürdige Serverkonfiguration für HTTPS-Anfragen den PHP-Parameter `HTTPS=on` setzen.
 
-Der integrierte Updater speichert Sicherungen außerhalb des Webroots. Standardmäßig legt er dafür einen privaten Ordner neben dem gesamten Projektordner an. Falls PHP dort keine Schreibrechte hat, einen separaten Ordner außerhalb aller öffentlich erreichbaren Verzeichnisse anlegen, nur dem PHP-Benutzer Zugriff geben und den absoluten Pfad in `config/config.php` setzen.
+Der integrierte Updater speichert Sicherungen außerhalb des Webroots. Standardmäßig verwendet er `.portal-updater/` im privaten Projektstamm, außerhalb von `public/`. Dieser Ordner enthält auch Statusdateien und die Quarantäne der Hintergrundbereinigung; er kann deshalb bereits bei normalen Seitenaufrufen entstehen. Es werden standardmäßig keine zusätzlichen `stromplaner-backups-*`-Ordner neben der Anwendung angelegt. Falls PHP im Projektstamm keine Schreibrechte hat, einen separaten Ordner außerhalb aller öffentlich erreichbaren Verzeichnisse anlegen, nur dem PHP-Benutzer Zugriff geben und den absoluten Pfad in `config/config.php` setzen.
 
 ```php
 define('UPDATE_BACKUP_DIR', '/pfad/ausserhalb/des/webroots/stromplaner-backups');
 ```
+
+Ein ausdrücklich gesetzter `UPDATE_BACKUP_DIR` hat weiterhin Vorrang. Soll der neue Standard gelten, diesen Eintrag aus der privaten Konfiguration entfernen. Bereits vorhandene externe Backup-Ordner werden nicht automatisch verschoben oder gelöscht. Vor dem Wechsel sicherstellen, dass kein Update läuft, und vorhandene Sicherungen aufbewahren.
 
 Ältere Update-Sicherungen können noch im bisherigen Ordner `backups/` liegen. Die mitgelieferte `.htaccess` sperrt diesen Pfad auf Apache. Bei Nginx den Zugriff im Serverblock sperren und den Pfad bei einer Installation im Unterordner anpassen.
 
