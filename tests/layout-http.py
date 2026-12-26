@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory(prefix='power-layout-') as name:
     for path in ['/projects','/devices','/users','/profile','/settings','/system-check','/updater']:
      status,body,_=request(path);assert status==200 and 'Fatal error' not in body,(path,status,body[-1000:])
     assert request('/api/devices')[0]==200
-    status,body,_=request('/profile');assert request('/logout',{'csrf_token':csrf(body)})[0]==302
+    status,body,_=request('/profile');assert request('/logout',{'csrf_token':csrf(body)})[0]==303
     assert request('/projects')[0]==302
    assert (root/'uploads/keep.txt').read_text()=='private fixture upload'
    print('PASS public-root installer, assets, discovery, private paths and runtime-data preservation'+(' with real MariaDB login, pages, API and logout' if os.environ.get('POWER_TEST_MYSQL') else ' (MariaDB flow runs in CI)'))
