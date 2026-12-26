@@ -33,6 +33,11 @@ function portal_services_reply(array $config, array $reply): array
     $links = [];
     foreach ($reply['services'] as $service) {
         if (!is_array($service) || !is_string($service['name'] ?? null) || !is_string($service['url'] ?? null)) continue;
+        if (array_key_exists('launch_url', $service)) {
+            $prefix=$config['portal_url'].(str_contains($config['portal_url'],'?')?'&':'?').'launch=';
+            if (!is_string($service['launch_url']) || !preg_match('/\A'.preg_quote($prefix,'/').'(?:client|link|sso)%3A[a-zA-Z0-9_-]{1,128}\z/',$service['launch_url'])) continue;
+            $service['url']=$service['launch_url'];
+        }
         $url = $service['url'];
         $parts = parse_url($url);
         if (!filter_var($url, FILTER_VALIDATE_URL) || ($parts['scheme'] ?? null) !== 'https'

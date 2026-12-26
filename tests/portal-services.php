@@ -66,4 +66,13 @@ check(portal_services_return_url('/project?id=15')==='/project?id=15','Return to
 foreach (['https://other.example.org','//other.example.org','/%2fother.example.org',"/\\other.example.org","/projects\r\nLocation: https://other.example.org"] as $url) {
     check(portal_services_return_url($url)==='projects','Only local return destinations allowed');
 }
+$launchPrefix=$config['portal_url'].(str_contains($config['portal_url'],'?')?'&':'?').'launch=';
+$launchReply=['issuer'=>$config['portal_url'],'client_id'=>$config['client_id'],'services'=>[['name'=>'Tool','url'=>'https://tool.example.org/admin','launch_url'=>$launchPrefix.'client%3Aexample']]];
+check((portal_services_reply($config,$launchReply))[0]['url']===$launchPrefix.'client%3Aexample','Service menu uses portal transition');
+foreach (['https://other.example.org/?launch=client%3Aexample',$launchPrefix.'client%3Aexample&url=https://other.example.org/',$launchPrefix.'client%3Aexample#fragment',$launchPrefix.'client%3Aexample/extra',[],null] as $unsafeLaunch){
+    $launchReply['services'][0]['launch_url']=$unsafeLaunch;
+    check(portal_services_reply($config,$launchReply)===[],'Untrusted launch endpoint rejected');
+}
+unset($launchReply['services'][0]['launch_url']);
+check((portal_services_reply($config,$launchReply))[0]['url']==='https://tool.example.org/admin','Older portal response remains compatible');
 echo "Portal services tests passed\n";
