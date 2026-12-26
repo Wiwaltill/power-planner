@@ -4,6 +4,11 @@ if(is_file(dirname(__DIR__).'/config/config.php')) {
  require_once dirname(__DIR__).'/config/config.php'; require_once __DIR__.'/suite-updater.php';
  try { $suiteState=suite_update_directory(); } catch(Throwable $ignored) { $suiteState=''; }
  if($suiteState!=='') PortalSuiteUpdater\maintenance($suiteState,in_array(basename($_SERVER['SCRIPT_NAME']??''),['updater.php','login.php','logout.php','portal-login.php'],true), 'updater');
+if(PHP_SAPI!=='cli' && is_file(__DIR__.'/portal-updater'.'/cleanup.php') && is_file(__DIR__.'/portal-updater'.'/program-files.php'))try{
+    require_once __DIR__.'/portal-updater'.'/cleanup.php';
+    \PortalSuiteMaintenance\Cleanup::register(['root'=>dirname(__DIR__),'webroot'=>dirname(__DIR__),'state'=>$suiteState,'protected_roots'=>[]]);
+}catch(\Throwable $ignored){}
+
 }
 
 function request_uses_https(): bool {

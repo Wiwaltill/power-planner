@@ -1,0 +1,3 @@
+<?php
+if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
+return ['root_levels'=>2,'repository'=>'Wiwaltill/power-planner','scope'=>['inc/','assets/','api/','lib/','.htaccess','portal-version.json','public-project.php','project-import.php','login.php','project-duplicate.php','install.php','settings.php','projects.php','index.php','archive.php','portal-login.php','devices.php','profile-avatar.php','register.php','logout.php','project-export.php','plan-history.php','backup.php','device-trash.php','project.php','users.php','pdf-logo.php','profile.php','system-check.php','setup.php','updater.php','trash.php','export-excel.php','project-archive.php'],'protected'=>['config/','uploads/','backups/']];
