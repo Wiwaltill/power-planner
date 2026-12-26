@@ -17,6 +17,7 @@ if (!in_array($_SERVER['REQUEST_METHOD'],['GET','POST'],true)) {
     http_response_code(405);
     exit;
 }
+if($_SERVER['REQUEST_METHOD']==='GET')unset($_SESSION['portal_signed_out']);
 $existingUser = current_user();
 $serviceRefresh = $existingUser && isset($_GET['refresh_services']);
 if ($existingUser && !$serviceRefresh && $_SERVER['REQUEST_METHOD']==='GET') {

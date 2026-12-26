@@ -59,7 +59,7 @@ function login_user(int $userId): void {
     $hash = $stmt->fetchColumn();
     if (!is_string($hash)) throw new RuntimeException('Dieses Konto ist nicht aktiv.');
     session_regenerate_id(true);
-    unset($_SESSION['portal_auth'], $_SESSION['portal_access_check'], $_SESSION['csrf_token'], $_SESSION['portal_login_pending'], $_SESSION['portal_service_menu'], $_SESSION['portal_services_return_to'], $_SESSION['portal_services_auto_after']);
+    unset($_SESSION['portal_signed_out'], $_SESSION['portal_auth'], $_SESSION['portal_access_check'], $_SESSION['csrf_token'], $_SESSION['portal_login_pending'], $_SESSION['portal_service_menu'], $_SESSION['portal_services_return_to'], $_SESSION['portal_services_auto_after']);
     $_SESSION['user_id'] = $userId;
     $_SESSION['credential'] = hash('sha256', $hash);
     $_SESSION['expires'] = time() + 7200;

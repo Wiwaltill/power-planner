@@ -4,10 +4,11 @@ require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
 require_once __DIR__ . '/inc/login-rate-limit.php';
 require_once __DIR__ . '/inc/portal-sso.php';
+require_once __DIR__.'/inc/saml/AuthUi.php';
 header('Cache-Control: no-store');
 if (current_user()) { header('Location: projects'); exit; }
 $portalLogin = !empty(portal_sso_config()['enabled']);
-if ($portalLogin && !isset($_SESSION['portal_login_error'])) {
+if ($portalLogin && empty($_SESSION['portal_signed_out']) && !isset($_SESSION['portal_login_error'])) {
     header('Location: portal-login', true, 303);
     exit;
 }
@@ -38,6 +39,7 @@ if (!$portalLogin && $_SERVER['REQUEST_METHOD'] === 'POST') {
 $pageTitle = 'Login'; $activePage = 'login'; require __DIR__ . '/inc/header.php';
 ?>
 <main class="container py-5 flex-grow-1"><div class="row justify-content-center"><div class="col-md-5"><div class="card p-4">
+<?php if($portalLogin && !empty($_SESSION['portal_signed_out'])): PortalSuiteUi\AuthUi::logoutPanel(app_url('portal-login'),portal_sso_config()['portal_url']); else: ?>
 <h1 class="h3 mb-3">Login</h1>
 <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
 <?php if (!$portalLogin): ?><form method="post" class="row g-3"><?= csrf_field() ?>
@@ -49,5 +51,5 @@ $pageTitle = 'Login'; $activePage = 'login'; require __DIR__ . '/inc/header.php'
 <a class="btn btn-outline-primary w-100 mt-3" href="<?= e(app_url('portal-login')) ?>">Mit dem Produktionsportal anmelden</a>
 <?php endif; ?>
 <p class="small-muted mt-3 mb-0">Zugänge werden durch einen Administrator angelegt.</p>
-</div></div></div></main>
+<?php endif ?></div></div></div></main>
 <?php require __DIR__ . '/inc/footer.php'; ?>
