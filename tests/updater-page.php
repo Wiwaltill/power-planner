@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Exercise the real updater entry point with authentication/header test doubles and no database/network.
 $fixture=sys_get_temp_dir().'/power-updater-'.bin2hex(random_bytes(6));
-$private=$fixture.'-private';
+$private=$fixture.'/private';
 mkdir($fixture.'/app/portal-updater',0700,true);mkdir($fixture.'/public',0700,true);
 register_shutdown_function(static function()use($fixture,$private):void{
     foreach([$fixture,$private] as $dir)if(is_dir($dir)){

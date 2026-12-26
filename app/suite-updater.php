@@ -16,9 +16,9 @@ function suite_update_directory(): string {
         $path === $documentRoot || str_starts_with($path, rtrim($documentRoot, '/') . '/')
         || $path === $publicRoot || str_starts_with($path, $publicRoot . '/');
 
-    if (!str_starts_with($directory, '/') || $target === '' || $target === $appRoot || $insideWebroot($target) || is_link($directory)
+    if (!str_starts_with($directory, '/') || $target === '' || !str_starts_with($target,$appRoot.'/') || $insideWebroot($target) || is_link($directory)
         || in_array(basename($directory), ['.', '..'], true)) {
-        throw new RuntimeException('UPDATE_BACKUP_DIR muss auf einen Ordner außerhalb des Webroots zeigen.');
+        throw new RuntimeException('UPDATE_BACKUP_DIR muss im privaten Projektordner außerhalb von public/ liegen. Vorhandene externe Sicherungen zuerst übernehmen.');
     }
     if (!file_exists($directory)) {
         if (!is_writable($parent)) throw new RuntimeException('Der private Backup-Ordner kann hier nicht angelegt werden. Bitte UPDATE_BACKUP_DIR in config/config.php setzen.');

@@ -9,14 +9,15 @@ use ZipArchive;
 function options(?array $value = null): array {
     static $config;
     if ($value !== null) {
-        if (!in_array($value['repository'], ['Wiwaltill/sso','Wiwaltill/power-planner','Wiwaltill/production-cloud','Wiwaltill/vCard-CMS','Wiwaltill/Tourlabel-Creator'],true)) throw new RuntimeException('Unbekanntes Update-Repository.');
+        if (!in_array($value['repository'], ['Wiwaltill/sso','Wiwaltill/power-planner','Wiwaltill/production-cloud','Wiwaltill/vCard-CMS','Wiwaltill/Tourlabel-Creator','Wiwaltill/rider-generator'],true)) throw new RuntimeException('Unbekanntes Update-Repository.');
         $root=realpath($value['root']);
         $web=realpath($value['webroot']);
         if (!$root || !$web || !str_starts_with($value['state'],'/')) throw new RuntimeException('Ungültiger privater Updatepfad.');
         $parent=realpath(dirname($value['state']));
         if (!$parent || is_link($value['state'])) throw new RuntimeException('Privates Updateverzeichnis nicht verfügbar.');
         $state=$parent.'/'.basename($value['state']);
-        if ($state===$web || str_starts_with($state,$web.'/')) throw new RuntimeException('Update-Backups müssen außerhalb des Webroots liegen.');
+        $actual=realpath($_SERVER['DOCUMENT_ROOT']??'');
+        if(!str_starts_with($state,$root.'/')||$state===$web||str_starts_with($state,$web.'/')||($actual&&($state===$actual||str_starts_with($state,$actual.'/'))))throw new RuntimeException('Update-Backups müssen im privaten Projektordner außerhalb des Webroots liegen.');
         if (file_exists($state) ? (realpath($state)!==$state || !is_dir($state) || !is_writable($state)) : !is_writable($parent)) throw new RuntimeException('Privates Updateverzeichnis ist nicht sicher beschreibbar.');
         $config=$value+['protected'=>[], 'retired'=>[]];$config['root']=$root;$config['state']=$state;
     }
