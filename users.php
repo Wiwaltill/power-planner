@@ -83,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $syncError = false;
-if (portal_sso_enabled($portalConfig)) {
+if ($portalConfig !== null && request_uses_https() && portal_sso_supported()) {
     try {
         sync_portal_users($portalConfig);
     } catch (Throwable $exception) {

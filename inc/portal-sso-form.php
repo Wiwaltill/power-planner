@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__.'/portal-pairing/Wizard.php';
+
 $failedPortalSave = ($_POST['action'] ?? '') === 'save_portal_sso' && $error !== '';
 $portalField = static function (string $name, string $fallback) use ($failedPortalSave): string {
     return $failedPortalSave && is_string($_POST[$name] ?? null) ? $_POST[$name] : $fallback;
@@ -28,7 +30,8 @@ $portalField = static function (string $name, string $fallback) use ($failedPort
         <?php endif; ?>
       </form>
     <?php endif; ?>
-    <p class="small text-body-secondary">Im Produktionsportal unter <strong>System → Dienste koppeln</strong> einen Dienst mit dieser Rücksprungadresse anlegen. Die gewünschten Portal-Konten unter <strong>Team → Freigegebene Konten</strong> freigeben.</p>
+    <?php PortalSuitePairing\Wizard::render(); ?>
+    <p class="small text-body-secondary">Manuelle Einrichtung: Im Produktionsportal unter <strong>System → Dienste koppeln</strong> einen Dienst mit dieser Rücksprungadresse anlegen. Die gewünschten Portal-Konten unter <strong>Team → Freigegebene Konten</strong> freigeben.</p>
     <p class="small text-break"><code><?= e(portal_sso_callback_url()) ?></code></p>
     <?php if (!request_uses_https() || !portal_sso_supported()): ?>
       <p class="alert alert-warning">Für die Portalanbindung werden HTTPS und PHP ab 8.2 mit cURL benötigt.</p>

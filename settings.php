@@ -12,6 +12,7 @@ $message = $_SESSION['flash_message'] ?? '';
 $error = $_SESSION['flash_error'] ?? '';
 unset($_SESSION['flash_message'], $_SESSION['flash_error']);
 $ssoConfig = portal_sso_config();
+require __DIR__.'/inc/portal-pairing-adapter.php';
 $portalCheckFailed = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'test_portal_sso' && $ssoConfig) {
     try {
