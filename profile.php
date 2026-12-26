@@ -4,6 +4,7 @@ require_once __DIR__ . '/inc/auth.php';
 require_once __DIR__ . '/inc/helpers.php';
 require_once __DIR__ . '/inc/portal-sso.php';
 require_once __DIR__ . '/inc/profile-avatar.php';
+require_once __DIR__.'/inc/AccountUi.php';
 $user = require_login();
 $error = '';
 $success = '';
@@ -68,16 +69,14 @@ $pageTitle = 'Profil';
 $activePage = 'profile';
 require __DIR__ . '/inc/header.php';
 ?>
+<?php if($portalManaged): require_once __DIR__.'/inc/AccountUi.php'; ?>
+<main class="container py-4 flex-grow-1"><?php PortalSuiteUi\AccountUi::profile(['name'=>$user['name'],'username'=>$_SESSION['portal_auth']['username']??'','email'=>$_SESSION['portal_auth']['email']??'','avatar'=>$currentAvatarUrl,'role'=>['admin'=>'Admin','user'=>'Nutzer','freelancer'=>'Freelancer'][$user['role']]??$user['role'],'sso'=>true],portal_sso_config()['portal_url']??null); ?></main>
+<?php require __DIR__.'/inc/footer.php';exit;endif ?>
 <main class="container py-4 flex-grow-1 suite-profile">
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-      <h1 class="h3 mb-1">Mein Profil</h1>
-      <div class="small-muted"><?= $portalManaged ? 'Die Profilverwaltung ist bei gekoppeltem SSO schreibgeschützt.' : 'Profilbild, E-Mail-Adresse und Passwort für deinen Zugang ändern.' ?></div>
-    </div>
-  </div>
+  <?php PortalSuiteUi\AccountUi::profileHeader(['name'=>$user['name'],'username'=>PortalLocalLogin\username(db(),(int)$user['id']),'email'=>$user['email'],'avatar'=>$currentAvatarUrl,'role'=>['admin'=>'Admin','user'=>'Nutzer','freelancer'=>'Freelancer'][$user['role']],'sso'=>false]); ?>
   <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
   <?php if ($success): ?><div class="alert alert-success"><?= e($success) ?></div><?php endif; ?>
-  <section class="card p-4 mb-4">
+  <section class="card card-body suite-profile-card">
     <h2 class="h5">Profilbild</h2>
     <div class="d-flex align-items-center gap-3 mb-3">
       <?php render_profile_avatar($user, $currentAvatarUrl, true); ?>

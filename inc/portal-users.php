@@ -1,6 +1,14 @@
 <?php
 declare(strict_types=1);
 
+// A saved explicit mapping keeps its original local account and credentials.
+function portal_team_connected(?array $config,array $account): bool
+{
+    if(($account['portal_identity']??null)!==null)return true;
+    foreach($config['accounts']??[] as $mapped)if((int)($mapped['id']??0)===(int)$account['id']&&($mapped['email']??null)===$account['email'])return true;
+    return false;
+}
+
 function portal_local_user(array $config, array $identity): int
 {
     $subject = $identity['sub'] ?? null;
