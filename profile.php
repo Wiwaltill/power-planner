@@ -68,7 +68,7 @@ $pageTitle = 'Profil';
 $activePage = 'profile';
 require __DIR__ . '/inc/header.php';
 ?>
-<main class="container py-4 flex-grow-1">
+<main class="container py-4 flex-grow-1 suite-profile">
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
       <h1 class="h3 mb-1">Mein Profil</h1>
@@ -86,7 +86,7 @@ require __DIR__ . '/inc/header.php';
     <?php if ($portalManaged): ?>
       <p class="small text-body-secondary mb-0">Bei einer SSO-Anmeldung wird das Profilbild aus dem Produktionsportal verwendet.</p>
     <?php else: ?>
-      <form method="post" enctype="multipart/form-data" class="d-flex flex-wrap align-items-end gap-2">
+      <form method="post" data-suite-async enctype="multipart/form-data" class="d-flex flex-wrap align-items-end gap-2">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="save_avatar">
         <label class="form-label mb-0">Profilbild auswählen
@@ -96,7 +96,7 @@ require __DIR__ . '/inc/header.php';
       </form>
       <p class="form-text mb-0">PNG, JPG oder WebP bis 2 MB</p>
       <?php if ($currentAvatarUrl): ?>
-        <form method="post" class="mt-3">
+        <form method="post" data-suite-async class="mt-3">
           <?= csrf_field() ?>
           <button type="submit" class="btn btn-sm btn-outline-danger" name="action" value="remove_avatar">Profilbild entfernen</button>
         </form>
@@ -104,12 +104,12 @@ require __DIR__ . '/inc/header.php';
     <?php endif; ?>
   </section>
   <?php if (!$portalManaged): ?>
-<section class="card card-body mb-4"><h2 class="h5">Lokaler Benutzername</h2><form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="local_username"><label class="form-label d-block">Benutzername<input class="form-control" name="local_username" maxlength="64" autocomplete="username" value="<?= e(PortalLocalLogin\username(db(), (int)$user['id'])) ?>"></label><p class="form-text">Optional: 3–64 Zeichen (a–z, 0–9, Punkt, Bindestrich, Unterstrich). Die Anmeldung per E-Mail bleibt möglich.</p><button class="btn btn-primary">Benutzername speichern</button></form></section>
+<section class="card card-body mb-4"><h2 class="h5">Lokaler Benutzername</h2><form method="post" data-suite-async><?= csrf_field() ?><input type="hidden" name="action" value="local_username"><label class="form-label d-block">Benutzername<input class="form-control" name="local_username" maxlength="64" autocomplete="username" value="<?= e(PortalLocalLogin\username(db(), (int)$user['id'])) ?>"></label><p class="form-text">Optional: 3–64 Zeichen (a–z, 0–9, Punkt, Bindestrich, Unterstrich). Die Anmeldung per E-Mail bleibt möglich.</p><button class="btn btn-primary">Benutzername speichern</button></form></section>
   <div class="row g-4">
     <div class="col-lg-6">
       <div class="card p-4 h-100">
         <h2 class="h5 mb-3">E-Mail-Adresse ändern</h2>
-        <form method="post" class="row g-3"><?= csrf_field() ?>
+        <form method="post" data-suite-async class="row g-3"><?= csrf_field() ?>
           <input type="hidden" name="action" value="update_email">
           <div class="col-12">
             <label class="form-label">Name</label>
@@ -128,7 +128,7 @@ require __DIR__ . '/inc/header.php';
     <div class="col-lg-6">
       <div class="card p-4 h-100">
         <h2 class="h5 mb-3">Passwort ändern</h2>
-        <form method="post" class="row g-3"><?= csrf_field() ?>
+        <form method="post" data-suite-async class="row g-3"><?= csrf_field() ?>
           <input type="hidden" name="action" value="update_password">
           <div class="col-12">
             <label class="form-label">Aktuelles Passwort</label>

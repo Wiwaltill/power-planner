@@ -64,9 +64,8 @@ $documentTitle = ($pageTitle !== '' && $pageTitle !== APP_NAME ? $pageTitle . ' 
 <body class="d-flex flex-column min-vh-100">
 <nav class="navbar navbar-expand-xl sticky-top shadow-sm app-navbar" aria-label="Hauptnavigation">
   <div class="container">
-    <a class="navbar-brand" href="<?= e(app_url($user ? 'projects' : 'login')) ?>">
-      <?php if ($companyLogoUrl): ?><img class="header-logo" src="<?= e($companyLogoUrl) ?>" alt="" referrerpolicy="no-referrer"><?php endif; ?>
-      <span class="corporate-name"><?= e(corporate_title($headerBrand)) ?></span>
+    <a class="navbar-brand suite-brand" href="<?= e(app_url($user ? 'projects' : 'login')) ?>">
+      <?php require_once __DIR__.'/portal-updater/brand.php'; PortalSuiteUi\brand($headerBrand['company_name'],$portalLogoUrl,APP_NAME,$stromplanerLogoUrl); ?>
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#app-navigation" aria-controls="app-navigation" aria-expanded="false" aria-label="Navigation öffnen"><i class="bi bi-list" aria-hidden="true"></i></button>
     <div class="collapse navbar-collapse" id="app-navigation">

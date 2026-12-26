@@ -7,6 +7,7 @@ require_once __DIR__ . '/inc/portal-sso.php';
 require_once __DIR__.'/inc/saml/AuthUi.php';
 header('Cache-Control: no-store');
 if (current_user()) { header('Location: projects'); exit; }
+if(isset($_GET['login']))unset($_SESSION['portal_signed_out']);
 $portalLogin = !empty(portal_sso_config()['enabled']);
 if ($portalLogin && empty($_SESSION['portal_signed_out']) && !isset($_SESSION['portal_login_error'])) {
     header('Location: portal-login', true, 303);
@@ -38,14 +39,14 @@ if (!$portalLogin && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 $pageTitle = 'Login'; $activePage = 'login'; require __DIR__ . '/inc/header.php';
 ?>
-<main class="container py-5 flex-grow-1"><div class="row justify-content-center"><div class="col-md-5"><div class="card p-4">
-<?php if($portalLogin && !empty($_SESSION['portal_signed_out'])): PortalSuiteUi\AuthUi::logoutPanel(app_url('portal-login'),portal_sso_config()['portal_url']); else: ?>
-<h1 class="h3 mb-3">Login</h1>
+<main class="container py-5 flex-grow-1"><div class="row justify-content-center"><div class="col-md-5"><div class="card p-4 suite-auth shadow-sm">
+<?php if(!empty($_SESSION['portal_signed_out'])): PortalSuiteUi\AuthUi::logoutPanel(app_url($portalLogin?'portal-login':'login?login=1'),$portalLogin?portal_sso_config()['portal_url']:null); else: ?>
+<?php PortalSuiteUi\AuthUi::heading('Anmelden','Melde dich mit deinem persönlichen Zugang an.'); ?>
 <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
 <?php if (!$portalLogin): ?><form method="post" class="row g-3"><?= csrf_field() ?>
   <div class="col-12"><label class="form-label">Benutzername oder E-Mail</label><input class="form-control" type="text" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></div>
   <div class="col-12"><label class="form-label">Passwort</label><input class="form-control" type="password" name="password" required></div>
-  <div class="col-12"><button class="btn btn-primary w-100">Einloggen</button></div>
+  <div class="col-12"><button class="btn btn-primary w-100">Anmelden</button></div>
 </form><?php endif ?>
 <?php if ($portalLogin): ?>
 <a class="btn btn-outline-primary w-100 mt-3" href="<?= e(app_url('portal-login')) ?>">Mit dem Produktionsportal anmelden</a>

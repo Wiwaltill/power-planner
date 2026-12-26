@@ -98,46 +98,26 @@ $roleAccounts = db()->query('SELECT id, name, email, role, portal_identity, port
 $activeAdmins = array_map('intval', db()->query("SELECT id FROM users WHERE role = 'admin' AND active = 1")->fetchAll(PDO::FETCH_COLUMN));
 $pageTitle = 'Team'; $activePage = 'users'; require __DIR__ . '/inc/header.php';
 ?>
-<main class="container py-4 flex-grow-1">
-  <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">Team</h1></div><p class="text-muted">Nutzer sehen und bearbeiten alle Projekte. Freelancer sehen eigene und freigegebene Projekte entsprechend der Freigabe. Admins haben vollständigen Zugriff, einschließlich Archiv, Papierkorb und Teamverwaltung.</p>
-  <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
-  <?php if ($success): ?><div class="alert alert-success"><?= e($success) ?></div><?php endif; ?>
-  <?php if ($syncError): ?><div class="alert alert-warning">Portalkonten konnten gerade nicht synchronisiert werden.</div><?php endif; ?>
-  <?php if ($portalConfig !== null || $roleAccounts): ?>
-    <section class="card p-3 mb-4">
-      <div class="table-responsive">
-        <table class="table align-middle mb-0">
-          <thead><tr><th scope="col">Name</th><th scope="col">Nutzername</th><th scope="col">Rolle</th></tr></thead>
-          <tbody>
-          <?php foreach ($roleAccounts as $account): ?>
-            <tr>
-              <td><?= e($account['name']) ?></td>
-              <td><?= e($account['portal_username'] ?? ($account['portal_identity'] === null ? $account['email'] : '–')) ?></td>
-              <td>
-                <?php $lastAdmin = $activeAdmins === [(int)$account['id']]; ?>
-                  <form method="post" class="d-flex flex-wrap gap-2">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="action" value="portal_role">
-                    <input type="hidden" name="id" value="<?= (int)$account['id'] ?>">
-                    <label class="visually-hidden" for="portal-role-<?= (int)$account['id'] ?>">Rolle für <?= e($account['name']) ?></label>
-                    <select class="form-select form-select-sm w-auto" name="role" id="portal-role-<?= (int)$account['id'] ?>">
-                      <option value="freelancer" <?= ($account['role'] ?? 'freelancer') === 'freelancer' ? 'selected' : '' ?><?= $lastAdmin ? ' disabled' : '' ?>>Freelancer</option><option value="user" <?= $account['role'] === 'user' ? 'selected' : '' ?><?= $lastAdmin ? ' disabled' : '' ?>>Nutzer</option>
-                      <option value="admin" <?= $account['role'] === 'admin' ? 'selected' : '' ?>>Admin</option>
-                    </select>
-                    <button class="btn btn-sm btn-outline-primary" type="submit">Speichern</button>
-                  </form>
-                  <?php if ($lastAdmin): ?><small class="text-body-secondary">Mindestens ein aktiver Admin muss erhalten bleiben.</small><?php endif; ?>
-              </td>
-            </tr>
-          <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  <?php endif; ?>
-  <?php if ($portalConfig === null): ?>
-  <div class="card p-3 mb-4"><h2 class="h5">Lokalen Nutzer anlegen</h2><form method="post" class="row g-3"><?= csrf_field() ?><input type="hidden" name="action" value="create"><div class="col-md-3"><label class="form-label">Name</label><input class="form-control" name="name" required></div><div class="col-md-3"><label class="form-label">E-Mail</label><input class="form-control" type="email" name="email" required></div><div class="col-md-3"><label class="form-label">Passwort</label><input class="form-control" type="password" name="password" minlength="8" required></div><div class="col-md-2"><label class="form-label">Rolle</label><select class="form-select" name="role"><option value="freelancer">Freelancer</option><option value="user">Nutzer</option><option value="admin">Admin</option></select></div><div class="col-md-1 d-flex align-items-end"><button class="btn btn-primary w-100">+</button></div></form></div>
-  <div class="card p-3"><h2 class="h5">Lokale Nutzer</h2><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Name</th><th>E-Mail</th><th>Rolle</th><th>Aktiv</th><th>Neues Passwort</th><th></th></tr></thead><tbody><?php foreach ($users as $u): ?><tr><form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="update"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><td><input class="form-control" name="name" value="<?= e($u['name']) ?>"></td><td><input class="form-control" type="email" name="email" value="<?= e($u['email']) ?>"></td><td><select class="form-select" name="role"><option value="freelancer" <?= $u['role'] === 'freelancer' ? 'selected' : '' ?>>Freelancer</option><option value="user" <?= $u['role']==='user'?'selected':'' ?>>Nutzer</option><option value="admin" <?= $u['role']==='admin'?'selected':'' ?>>Admin</option></select></td><td class="text-center"><input class="form-check-input" type="checkbox" name="active" <?= (int)$u['active'] ? 'checked' : '' ?>></td><td><input class="form-control" type="password" name="password" placeholder="leer lassen"></td><td class="text-end"><button class="btn btn-sm btn-outline-primary">Speichern</button></form><?php if ((int)$u['id'] !== (int)$admin['id']): ?><form method="post" class="d-inline" data-confirm="Nutzer wirklich löschen?" data-confirm-title="Nutzer löschen" data-confirm-button="Löschen"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button class="btn btn-sm btn-outline-danger">Löschen</button></form><?php endif; ?></td></tr><?php endforeach; ?></tbody></table></div></div>
-  <?php endif; ?>
+<main class="container py-4 flex-grow-1 suite-team">
+<h1 class="h3 mb-3">Team</h1>
+<?php if($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif ?>
+<?php if($success): ?><div class="alert alert-success"><?= e($success) ?></div><?php endif ?>
+<?php if($syncError): ?><div class="alert alert-warning">Portalkonten konnten gerade nicht synchronisiert werden.</div><?php endif ?>
+<section class="card card-body mb-3"><h2 class="h5">Konten</h2>
+<?php foreach($roleAccounts as $account): $lastAdmin=$activeAdmins===[(int)$account['id']]; ?>
+<form method="post" data-suite-async class="suite-account-row border-top py-2" data-suite-account-form><?= csrf_field() ?><input type="hidden" name="action" value="portal_role"><input type="hidden" name="id" value="<?= (int)$account['id'] ?>">
+<div class="d-flex align-items-center flex-wrap gap-2"><div class="me-auto"><strong><?= e($account['name']) ?></strong><div class="small text-body-secondary"><?= e($account['portal_username']??$account['email']) ?></div></div><label>Rolle<select class="form-select" name="role"><option value="freelancer" <?= $account['role']==='freelancer'?'selected':'' ?><?= $lastAdmin?' disabled':'' ?>>Freelancer</option><option value="user" <?= $account['role']==='user'?'selected':'' ?><?= $lastAdmin?' disabled':'' ?>>Nutzer</option><option value="admin" <?= $account['role']==='admin'?'selected':'' ?>>Admin</option></select></label><button class="btn btn-outline-secondary">Speichern</button></div>
+<?php if($lastAdmin): ?><small class="text-body-secondary">Mindestens ein aktiver Admin muss erhalten bleiben.</small><?php endif ?></form>
+<?php endforeach ?>
+<?php foreach($users as $account): ?>
+<div class="border-top"><form method="post" data-suite-async class="suite-account-row py-2" data-suite-account-form><?= csrf_field() ?><input type="hidden" name="action" value="update"><input type="hidden" name="id" value="<?= (int)$account['id'] ?>"><strong><?= e($account['name']) ?></strong><div class="small text-body-secondary"><?= e($account['email']) ?></div>
+<div class="row g-2"><label class="col-sm-6">Name<input class="form-control" name="name" value="<?= e($account['name']) ?>" required></label><label class="col-sm-6">E-Mail<input type="email" class="form-control" name="email" value="<?= e($account['email']) ?>" required></label><label class="col-sm-6">Rolle<select class="form-select" name="role"><?php foreach(['freelancer'=>'Freelancer','user'=>'Nutzer','admin'=>'Admin'] as $value=>$label): ?><option value="<?= e($value) ?>" <?= $account['role']===$value?'selected':'' ?>><?= e($label) ?></option><?php endforeach ?></select></label><label class="col-sm-6">Neues Passwort<input type="password" class="form-control" name="password" autocomplete="new-password" placeholder="Unverändert lassen"></label></div><label class="form-check"><input type="checkbox" class="form-check-input" name="active" <?= $account['active']?'checked':'' ?>>Aktiv</label><button class="btn btn-outline-secondary">Speichern</button></form>
+<?php if((int)$account['id']!==(int)$admin['id']): ?><form method="post" data-suite-async class="mb-2" data-confirm="Nutzer wirklich löschen?" data-confirm-title="Nutzer löschen" data-confirm-button="Löschen"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$account['id'] ?>"><button class="btn btn-sm btn-outline-danger">Löschen</button></form><?php endif ?></div>
+<?php endforeach ?>
+<?php if(!$users&&!$roleAccounts): ?><p class="text-body-secondary mb-0">Noch keine Konten vorhanden.</p><?php endif ?></section>
+<section class="card card-body mb-3"><h2 class="h5">Rollen</h2><p class="small mb-1"><strong>Admin</strong> hat vollständigen Zugriff einschließlich Team und System.</p><p class="small mb-1"><strong>Nutzer</strong> bearbeiten alle Projekte.</p><p class="small mb-0"><strong>Freelancer</strong> bearbeiten eigene und ausdrücklich freigegebene Projekte.</p></section>
+<section class="card card-body"><h2 class="h5">Lokaler Zugang</h2>
+<?php if($portalConfig!==null): ?><p class="small text-body-secondary mb-0">Konten, Profil und Passwort werden zentral im Produktionsportal verwaltet. Die lokale Anmeldung ist bei aktivem SSO gesperrt.</p>
+<?php else: ?><details><summary>Lokales Konto anlegen</summary><form method="post" data-suite-async class="row g-2 mt-2"><?= csrf_field() ?><input type="hidden" name="action" value="create"><label class="col-sm-6">Name<input class="form-control" name="name" required></label><label class="col-sm-6">E-Mail<input type="email" class="form-control" name="email" required></label><label class="col-sm-6">Passwort<input type="password" class="form-control" name="password" autocomplete="new-password" minlength="8" required></label><label class="col-sm-6">Rolle<select class="form-select" name="role"><option value="freelancer">Freelancer</option><option value="user">Nutzer</option><option value="admin">Admin</option></select></label><div><button class="btn btn-primary">Konto anlegen</button></div></form></details><?php endif ?></section>
 </main>
-<?php require __DIR__ . '/inc/footer.php'; ?>
+<?php require __DIR__.'/inc/footer.php'; ?>

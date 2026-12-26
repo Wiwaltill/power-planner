@@ -202,3 +202,76 @@
     window.PortalUI={busy,morph,menu,focusDialog,confirm};
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
+
+;(() => {
+    function accountDialogs() {
+        document.querySelectorAll('form[data-suite-account-form]').forEach(form => {
+            if(form.dataset.suiteEnhanced && form.closest('dialog'))return;
+            form.dataset.suiteEnhanced = '1';
+            const heading = form.querySelector('strong');
+            const name = heading?.textContent.trim() || form.dataset.suiteName || 'Konto';
+            const identity = heading?.nextElementSibling?.textContent.trim() || '';
+            const shell = document.createElement('div'); shell.className = 'suite-account-row d-flex flex-wrap align-items-center gap-2 border-top';
+            const text = document.createElement('div'); text.className = 'me-auto text-break';
+            const title = document.createElement('strong'); title.textContent = name;
+            const subtitle = document.createElement('div'); subtitle.className = 'small text-body-secondary';
+            const role = form.querySelector('select[name=role]'); subtitle.textContent = [identity, role?.selectedOptions[0]?.textContent.trim()].filter(Boolean).join(' · ');
+            text.append(title, subtitle);
+            const dialog = document.createElement('dialog'); dialog.className = 'suite-account-dialog shadow'; dialog.setAttribute('aria-label', 'Konto bearbeiten: ' + name);
+            const top = document.createElement('div'); top.className = 'd-flex justify-content-between align-items-center border-bottom pb-3 mb-3 gap-3';
+            const label = document.createElement('h2'); label.className = 'h5 mb-0'; label.textContent = 'Konto bearbeiten';
+            const close = document.createElement('button'); close.type = 'button'; close.className = 'btn-close'; close.setAttribute('aria-label', 'Schließen'); close.addEventListener('click', () => dialog.close());
+            top.append(label, close);
+            const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-sm btn-outline-primary'; button.textContent = 'Bearbeiten';
+            button.setAttribute('aria-haspopup', 'dialog'); button.addEventListener('click', () => { dialog.showModal(); (dialog.querySelector('select:not(:disabled),input:not([type=hidden]):not(:disabled)') || close).focus(); });
+            dialog.addEventListener('close', () => { if(button.isConnected)button.focus({preventScroll:true}); });
+            form.before(shell); shell.append(text, button, dialog); dialog.append(top,form);
+            form.classList.remove('border-top');form.classList.add('vstack','gap-3');
+        });
+    }
+    function ready() {
+        accountDialogs();
+        let scheduled=false;
+        new MutationObserver(() => { if(scheduled)return; scheduled=true;queueMicrotask(() => {scheduled=false;accountDialogs();}); }).observe(document.body,{childList:true,subtree:true});
+    }
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();
+})();
+
+;(() => {
+    const pending = new WeakSet();
+    const formKey = form => JSON.stringify([form.getAttribute('action'),...Array.from(form.querySelectorAll('input[type=hidden]')).filter(i=>['action','id','user_id'].includes(i.name)).map(i=>[i.name,i.value])]);
+    const dirty = form => Array.from(form.elements).some(i=>i.type==='file'?i.files?.length:['checkbox','radio'].includes(i.type)?i.checked!==i.defaultChecked:'defaultValue' in i?i.value!==i.defaultValue:i.options?Array.from(i.options).some(o=>o.selected!==o.defaultSelected):false);
+    function notice(form, text, danger=false) {
+        if(window.PortalToast){window.PortalToast(text,danger?'danger':'success');return;}
+        const box=document.createElement('p');box.className='alert '+(danger?'alert-danger':'alert-success');box.setAttribute('role',danger?'alert':'status');box.textContent=text;form.prepend(box);
+    }
+    document.addEventListener('submit',async event=>{
+        const form=event.target;
+        if(event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.matches('[data-suite-async]') || form.method.toLowerCase()!=='post' || form.hasAttribute('data-confirm'))return;
+        const target=new URL(form.action||location.href,location.href);if(target.origin!==location.origin)return;
+        event.preventDefault();if(pending.has(form))return;pending.add(form);form.setAttribute('aria-busy','true');
+        const data=new FormData(form);if(event.submitter?.name)data.set(event.submitter.name,event.submitter.value);
+        const buttons=Array.from(form.querySelectorAll('button[type=submit],button:not([type])'));const states=buttons.map(b=>b.disabled);buttons.forEach(b=>b.disabled=true);
+        try{
+            const response=await fetch(target,{method:'POST',body:data,credentials:'same-origin'});
+            if(new URL(response.url).origin!==location.origin)throw Error('Bitte melde dich erneut an. Deine Eingaben bleiben erhalten.');
+            const fresh=new DOMParser().parseFromString(await response.text(),'text/html');
+            if(fresh.querySelector('.suite-auth'))throw Error('Deine Sitzung ist abgelaufen. Bitte melde dich in einem zweiten Tab erneut an. Deine Eingaben bleiben erhalten.');
+            const error=fresh.querySelector('.alert-danger');
+            if(!response.ok||error)throw Error(error?.textContent.trim()||'Speichern fehlgeschlagen. Bitte erneut versuchen.');
+            const current=document.querySelector('main'),next=fresh.querySelector('main');
+            if(!current||!next)throw Error('Gespeichert. Bitte lade die Ansicht neu.');
+            if(!next.querySelector('[data-suite-async]')){location.assign(response.url);return;}
+            const retained=new Map(Array.from(current.querySelectorAll('form[data-suite-async]')).filter(f=>f!==form&&dirty(f)).map(f=>[formKey(f),f]));
+            for(const replacement of next.querySelectorAll('form[data-suite-async]')){const old=retained.get(formKey(replacement));if(old){replacement.replaceWith(old);retained.delete(formKey(old));}}
+            const success=fresh.querySelector('.alert-success,.alert-info')?.textContent.trim()||'Änderungen gespeichert.';
+            const scroll=scrollY,modal=Boolean(form.closest('dialog[open]'));
+            if(window.PortalUI)window.PortalUI.morph(current,next);else current.replaceWith(next);
+            const navigation=document.querySelector('nav.navbar'),nextNavigation=fresh.querySelector('nav.navbar');
+            if(navigation&&nextNavigation){if(window.PortalUI)window.PortalUI.morph(navigation,nextNavigation);else navigation.replaceWith(nextNavigation);}
+            document.title=fresh.title;document.dispatchEvent(new Event('portal:updated'));window.scrollTo({top:scroll,behavior:'instant'});
+            notice(document.querySelector('main'),success);
+            if(modal)requestAnimationFrame(()=>{const heading=document.querySelector('main h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}});
+        }catch(error){notice(form,error.message,true);}finally{pending.delete(form);form.removeAttribute('aria-busy');buttons.forEach((b,i)=>b.disabled=states[i]);}
+    });
+})();
