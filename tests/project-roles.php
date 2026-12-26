@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../inc/helpers.php';
+require_once __DIR__ . '/../app/helpers.php';
 function db(): PDO { global $pdo; return $pdo; }
 function check(bool $ok, string $message): void { if (!$ok) throw new RuntimeException($message); }
 $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
@@ -35,7 +35,7 @@ INSERT INTO projects (id,user_id,name) VALUES (4,4,'Freelancer own'),(5,1,'Share
 INSERT INTO project_shares VALUES (5,4,'view'),(2,4,'view');");
 function listed_projects(int $userId): array {
     $user = ['id' => $userId];
-    $source = file_get_contents(__DIR__ . '/../projects.php');
+    $source = file_get_contents(__DIR__ . '/../public/projects.php');
     $start = strpos($source, '$access = project_access_sql');
     $end = strpos($source, '$allTags =', $start);
     check($start !== false && $end !== false, 'Actual project listing must be available');

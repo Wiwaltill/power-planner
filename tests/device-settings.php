@@ -1,7 +1,7 @@
 <?php
 /** Run with PHP 8.2+ and pdo_sqlite: php tests/device-settings.php */
 declare(strict_types=1);
-require_once __DIR__ . '/../inc/device-settings.php';
+require_once __DIR__ . '/../app/device-settings.php';
 function check(bool $ok, string $message): void {
     if (!$ok) throw new RuntimeException($message);
     echo "PASS $message\n";

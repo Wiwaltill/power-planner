@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 const {Window}=await import(process.argv[2]?pathToFileURL(resolve(process.argv[2])).href:'happy-dom');
-const script=['public/suite-ui.js','assets/js/suite-ui.js','public/assets/suite-ui.js','public/assets/js/suite-ui.js'].find(path=>fs.existsSync(path));
+const script=['public/suite-ui.js','public/assets/js/suite-ui.js','public/assets/suite-ui.js','public/assets/js/suite-ui.js'].find(path=>fs.existsSync(path));
 const source=fs.readFileSync(script,'utf8');
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 function fixture(reduced=false){

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/../inc/portal-session-access.php';
+require __DIR__.'/../app/portal-session-access.php';
 function check(bool $ok,string $why):void{if(!$ok)throw new RuntimeException($why);}
 $config=['portal_url'=>'https://portal.example.org/index.php','client_id'=>'service'];$_SESSION=[];$calls=0;$granted=true;
 $ticket='9999999999.'.str_repeat('a',64);$reply=['issuer'=>$config['portal_url'],'client_id'=>'service','services'=>[]];

@@ -40,16 +40,35 @@ Sie enthalten die verbindlichen Vorgaben zu SSO, Freigaben, Gestaltung, Dienste-
 
 ## Installation
 
-1. Dateien auf den Webserver hochladen
-2. Datenbank anlegen
-3. Installer aufrufen
-4. Administrator erstellen
+1. Das vollständige Projekt hochladen und eine MySQL-/MariaDB-Datenbank anlegen.
+2. Den Document Root der Domain auf den Unterordner `public/` setzen. Der Projektstamm ist bewusst gesperrt.
+3. `/install` aufrufen und den Administrator erstellen. PHP benötigt Schreibrechte auf `config/`.
+
+### Verzeichnisstruktur
+
+```text
+app/         Interner PHP-Code, SAML, Ansichten und Updater
+public/      Web-Einstiegspunkte, API und statische Assets (Document Root)
+config/      Privates config.php, installed.lock und neutrales Beispiel
+database/    Installationsschema
+tests/       Automatisierte Prüfungen
+```
+
+`uploads/` und gegebenenfalls `backups/` bleiben private Laufzeitverzeichnisse im Projektstamm. Konfiguration, Datenbankverbindung und bestehende Konten behalten ihre bisherigen Werte. URLs wie `/projects`, `/portal-login`, `/api/plan-state` und `/updater` bleiben gleich; **`public` gehört nicht in die öffentliche URL**. Bei einer Installation unter einem URL-Unterpfad diesen Pfad weiterhin auf `public/` abbilden.
+
+### Bestehende Installation einmalig umstellen
+
+Vorher Datenbank und private Dateien sichern. Die neue Fassung vollständig in einen separaten Projektordner hochladen. `config/config.php`, `config/installed.lock` und vorhandene `uploads/` aus der bisherigen Installation übernehmen, ohne private Dateien aus einer anderen Installation zu verwenden. Die Datenbank bleibt dieselbe. Einen vorhandenen `UPDATE_BACKUP_DIR` beibehalten; private Update-Sicherungen nicht öffentlich ablegen. Anschließend den bisherigen Domain-/Unterpfad auf den neuen Unterordner `public/` umstellen und Anmeldung, Projekte, Freigaben, Exporte und `/updater` prüfen. Den alten Ordner erst nach erfolgreicher Prüfung über den Serverzugriff entfernen.
+
+**Der bisherige Updater kann die neue Verzeichnisstruktur nicht installieren**, weil seine erlaubten Programmverzeichnisse noch auf die alte Struktur begrenzt sind. Diese einmalige Umstellung erfolgt deshalb manuell. Danach arbeitet der Updater mit `app/` und `public/`. Ein Upload über die bisherige Installation ohne Webroot-Wechsel genügt nicht. Bei Problemen den Document Root auf die unveränderte vorherige Installation zurückstellen; keine Datenbank zurücksetzen.
+
+Für Apache muss `AllowOverride` für die mitgelieferten `.htaccess`-Dateien erlaubt sein. Bei Nginx ausschließlich `public/` als `root` setzen und die bisherigen Extensionless-Routen sowie die API unter diesem Root auf die zugehörigen PHP-Dateien abbilden. Private Verzeichnisse niemals über Aliase veröffentlichen.
 
 ## HTTPS und Update-Backups
 
 Den Stromplaner über HTTPS bereitstellen. Bei einem vorgeschalteten Reverse Proxy muss die vertrauenswürdige Serverkonfiguration für HTTPS-Anfragen den PHP-Parameter `HTTPS=on` setzen.
 
-Der integrierte Updater speichert Sicherungen außerhalb des Webroots. Standardmäßig legt er dafür einen privaten Ordner neben dem Document Root an. Falls PHP dort keine Schreibrechte hat, einen separaten Ordner außerhalb aller öffentlich erreichbaren Verzeichnisse anlegen, nur dem PHP-Benutzer Zugriff geben und den absoluten Pfad in `config/config.php` setzen.
+Der integrierte Updater speichert Sicherungen außerhalb des Webroots. Standardmäßig legt er dafür einen privaten Ordner neben dem gesamten Projektordner an. Falls PHP dort keine Schreibrechte hat, einen separaten Ordner außerhalb aller öffentlich erreichbaren Verzeichnisse anlegen, nur dem PHP-Benutzer Zugriff geben und den absoluten Pfad in `config/config.php` setzen.
 
 ```php
 define('UPDATE_BACKUP_DIR', '/pfad/ausserhalb/des/webroots/stromplaner-backups');
@@ -172,7 +191,7 @@ Login, Einrichtung, SSO-Einstiege und interne Verwaltungsbereiche senden `X-Robo
 
 ## Automatische Bereinigung nach Uploads
 
-Nach einem vollständig übertragenen und zweimal geprüften Programmstand läuft eine gedrosselte Hintergrundbereinigung. Nachweislich veralteter, unveränderter Programmcode wird außerhalb des Webroots gesichert; Nutzdaten und Konfiguration bleiben geschützt. Unbekannte Dateien werden nur privat protokolliert. Beim ersten Durchlauf entsteht zunächst die Ausgangsbasis. Das mitgelieferte `inc/portal-updater/program-files.php` beim Upload mit übertragen. [Betrieb und Entwicklungsregeln](https://github.com/Wiwaltill/sso/blob/main/integrations/background-cleanup.md).
+Nach einem vollständig übertragenen und zweimal geprüften Programmstand läuft eine gedrosselte Hintergrundbereinigung. Nachweislich veralteter, unveränderter Programmcode wird außerhalb des Webroots gesichert; Nutzdaten und Konfiguration bleiben geschützt. Unbekannte Dateien werden nur privat protokolliert. Beim ersten Durchlauf entsteht zunächst die Ausgangsbasis. Das mitgelieferte `app/portal-updater/program-files.php` beim Upload mit übertragen. [Betrieb und Entwicklungsregeln](https://github.com/Wiwaltill/sso/blob/main/integrations/background-cleanup.md).
 
 ## Geführte Portal-Einrichtung
 

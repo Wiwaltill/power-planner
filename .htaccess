@@ -1,21 +1,2 @@
-Options -Indexes
-RewriteEngine On
-RewriteRule ^(?:\.git|\.github|inc|config|tests|docs)(?:/|$) - [F,NC,L]
-# Retired SSO endpoints may still exist after an in-place update.
-RewriteRule ^(?:sso|portal-logo)(?:\.php)?/?$ - [R=404,L,NC]
-# Block direct requests for update archives from older installations.
-RewriteRule ^backups(?:/|$) - [F,NC]
-RewriteCond %{THE_REQUEST} \s/+(.+?)\.php[\s?] [NC]
-RewriteRule ^ %1 [R=301,L]
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteCond %{REQUEST_FILENAME}.php -f
-RewriteRule ^(.+?)/?$ $1.php [L,QSA]
-DirectoryIndex index.php
-
-<FilesMatch "^(config\.php|installed\.lock)$">
-  Require all denied
-</FilesMatch>
-
-<FilesMatch "(?i)(^\.|\.(?:bak|old|orig|save|swp|sql|sqlite3?|db)(?:-wal|-shm)?$|~$)">
-  Require all denied
-</FilesMatch>
+# Configure the document root to public/. Private application and runtime files are never served.
+Require all denied

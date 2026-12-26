@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../inc/suite-updater.php';
-require_once __DIR__.'/../inc/portal-updater/controller.php';
+require_once __DIR__.'/../app/suite-updater.php';
+require_once __DIR__.'/../app/portal-updater/controller.php';
 $fixture=sys_get_temp_dir().'/power-storage-'.bin2hex(random_bytes(6));
 mkdir($fixture.'/web',0700,true);
 $private=$fixture.'/private';

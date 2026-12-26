@@ -1,0 +1,40 @@
+name: Application layout and authentication
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.4']
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: fixture-only-password
+          MARIADB_DATABASE: planner_fixture
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql, pdo_sqlite, dom, openssl, zlib, curl, zip
+          coverage: none
+      - name: PHP regressions and complete program inventory
+        run: |
+          set -e
+          for file in tests/*.php; do
+            if [ "$file" != tests/saml.php ]; then php "$file"; fi
+          done
+          php app/portal-updater/build-manifest.php --check
+      - name: Real installation and authenticated HTTP routes
+        env:
+          POWER_TEST_MYSQL: '1'
+          POWER_TEST_MYSQL_PASSWORD: fixture-only-password
+        run: python3 tests/layout-http.py
+      - name: Apache document root, private files and SAML callback rewrites
+        if: matrix.php == '8.4'
+        run: node tests/apache-layout.mjs

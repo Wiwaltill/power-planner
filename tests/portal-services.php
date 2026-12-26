@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../inc/portal-services.php';
+require_once __DIR__ . '/../app/portal-services.php';
 function check(bool $ok, string $message): void { if (!$ok) throw new RuntimeException($message); }
 function portal_sso_enabled(?array $config): bool { return !empty($config['enabled']); }
 function portal_sso_fingerprint(array $config): string { return $config['client_id'] . $config['key']; }

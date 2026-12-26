@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../inc/helpers.php';
-require_once __DIR__ . '/../inc/phase-overview.php';
+require_once __DIR__ . '/../app/helpers.php';
+require_once __DIR__ . '/../app/phase-overview.php';
 $circuits = [['id'=>1,'name'=>'Bühne <A>','amp_limit'=>16],['id'=>2,'name'=>'FOH','amp_limit'=>5]];
 $items = [
  ['circuit_id'=>1,'phase'=>'L1','quantity'=>2,'power_w'=>120,'voltage_v'=>120,'name'=>'Lampe','brand'=>'Marke','connector'=>'TRUE1','remarks'=>'Links <script>'],

@@ -1,8 +1,8 @@
 <?php
 /** Run with PHP 8.2+ and pdo_sqlite: php tests/auto-planner.php */
 declare(strict_types=1);
-require_once __DIR__ . '/../inc/auto-planner.php';
-require_once __DIR__ . '/../inc/plan-setup.php';
+require_once __DIR__ . '/../app/auto-planner.php';
+require_once __DIR__ . '/../app/plan-setup.php';
 function check(bool $ok, string $message): void {
     if (!$ok) throw new RuntimeException($message);
     echo "PASS $message\n";

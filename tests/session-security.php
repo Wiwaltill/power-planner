@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 $root = sys_get_temp_dir().'/power-session-test-'.bin2hex(random_bytes(6));
-mkdir($root.'/inc/portal-updater',0700,true);
-foreach (['auth.php','security.php','local-login.php','portal-session-access.php'] as $file) copy(__DIR__.'/../inc/'.$file,$root.'/inc/'.$file);
-copy(__DIR__.'/../inc/portal-updater/maintenance.php',$root.'/inc/portal-updater/maintenance.php');
-file_put_contents($root.'/inc/db.php', '<?php function db(): PDO {return $GLOBALS["sessionTestDb"];}');
-file_put_contents($root.'/inc/migrations.php', '<?php function ensure_schema(): void {}');
-file_put_contents($root.'/inc/portal-sso.php', '<?php function portal_sso_config(): ?array { return ["portal_url"=>"https://portal.example.test","client_id"=>"service","enabled"=>!empty($GLOBALS["testPortalRequired"])]; } function portal_sso_enabled(?array $c):bool{return $c!==null;} function portal_sso_fingerprint(array $c):string{return "binding";} function portal_sso_request(array $c,string $a):array{return $GLOBALS["sessionPortalReply"];}');
+mkdir($root.'/app/portal-updater',0700,true);
+foreach (['auth.php','security.php','local-login.php','portal-session-access.php'] as $file) copy(__DIR__.'/../app/'.$file,$root.'/app/'.$file);
+copy(__DIR__.'/../app/portal-updater/maintenance.php',$root.'/app/portal-updater/maintenance.php');
+file_put_contents($root.'/app/db.php', '<?php function db(): PDO {return $GLOBALS["sessionTestDb"];}');
+file_put_contents($root.'/app/migrations.php', '<?php function ensure_schema(): void {}');
+file_put_contents($root.'/app/portal-sso.php', '<?php function portal_sso_config(): ?array { return ["portal_url"=>"https://portal.example.test","client_id"=>"service","enabled"=>!empty($GLOBALS["testPortalRequired"])]; } function portal_sso_enabled(?array $c):bool{return $c!==null;} function portal_sso_fingerprint(array $c):string{return "binding";} function portal_sso_request(array $c,string $a):array{return $GLOBALS["sessionPortalReply"];}');
 register_shutdown_function(static function() use($root): void {
     foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $p) $p->isDir()?rmdir($p->getPathname()):unlink($p->getPathname());
     rmdir($root);
@@ -15,7 +15,7 @@ $_SERVER['REQUEST_METHOD']='GET';
 $sessionTestDb=new PDO('sqlite::memory:');$sessionTestDb->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE,PDO::FETCH_ASSOC);
 $sessionTestDb->exec('CREATE TABLE users (id INTEGER PRIMARY KEY,name TEXT,email TEXT,role TEXT,portal_identity TEXT,password_hash TEXT,active INTEGER)');
 $sessionTestDb->exec("INSERT INTO users VALUES (1,'Test','user@example.test','admin',NULL,'first-hash',1)");
-require $root.'/inc/auth.php';
+require $root.'/app/auth.php';
 function check(bool $ok,string $message):void {if(!$ok)throw new RuntimeException($message);}
 login_user(1);
 check(current_user()['id']===1 && !isset(current_user()['password_hash']),'Login must establish bound session without exposing hash');
@@ -37,11 +37,12 @@ $sessionTestDb->exec('UPDATE users SET active=1 WHERE id=1');
 $_SESSION=['user_id'=>1];
 check(current_user()===null,'Legacy unbound sessions must require reauthentication');
 login_user(1);
-$sessionPortalReply=['issuer'=>'https://portal.example.test','client_id'=>'service','accounts'=>[['sub'=>'42']]];
+$sessionPortalReply=['issuer'=>'https://portal.example.test','client_id'=>'service','services'=>[]];
 $_SESSION['portal_auth']=['connection'=>'binding','sub'=>'42'];
+$_SESSION['portal_service_menu']=['ticket'=>'9999999999.'.str_repeat('a',64)];
 check(current_user()['id']===1,'Granted SSO session allowed');
 $_SESSION['portal_access_check']['checked_at']=time()-60;
-$sessionPortalReply['accounts']=[];
+$sessionPortalReply['issuer']='https://other.example.test';
 check(current_user()===null && !isset($_SESSION['portal_auth']),'Revoked grant must end SSO session');
 login_user(1);
 check(current_user()['id']===1 && !isset($_SESSION['portal_auth']),'Local login must not inherit SSO identity');

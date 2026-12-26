@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/../inc/local-login.php';
+require __DIR__ . '/../app/local-login.php';
 function check(bool $ok, string $message): void { if (!$ok) throw new RuntimeException($message); }
 function rejected(callable $run): void { try { $run(); } catch (InvalidArgumentException $e) { return; } throw new RuntimeException('Invalid username accepted'); }
 $db = new PDO('sqlite::memory:');

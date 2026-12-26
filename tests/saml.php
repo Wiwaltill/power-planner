@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/../inc/saml/SamlSp.php';
+require __DIR__.'/../app/saml/SamlSp.php';
 use PortalSuiteSaml\SamlSp;
 function check(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 function rejects(callable $fn):void{try{$fn();}catch(Throwable){return;}throw new RuntimeException('Invalid SAML operation accepted');}
