@@ -32,7 +32,7 @@ $mainLinks = ['projects' => ['folder2-open', 'Projekte'], 'archive' => ['archive
 if (($user['role'] ?? '') === 'admin') $mainLinks['users'] = ['person-gear', 'Team'];
 function nav_active(string $page, string $active): string { return $page === $active ? ' active' : ''; }
 $basePath = app_base_path();
-$stromplanerLogoUrl = app_asset_url('assets/stromplaner.svg');
+$stromplanerLogoUrl = app_asset_url('assets/stromplaner.svg') . '?v=' . filemtime(__DIR__ . '/../assets/stromplaner.svg');
 $portalLogoUrl = $portalBrand['logo_url'] ?? '';
 $companyLogoUrl = !$brandOverrides || $brandOverrides['logo_source'] === 'stromplaner'
     ? $stromplanerLogoUrl : $portalLogoUrl;
