@@ -6,6 +6,7 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/local-login.php';
 require_once __DIR__ . '/migrations.php';
 function current_user(): ?array {
+    if(($_SERVER['HTTP_X_PORTAL_SESSION_CHECK']??'')==='1')unset($_SESSION['portal_access_check']);
     ensure_schema();
     if (empty($_SESSION['user_id'])) return null;
     $stmt = db()->prepare('SELECT id, name, email, role, portal_identity, password_hash FROM users WHERE id = ? AND active = 1');
@@ -25,8 +26,8 @@ function current_user(): ?array {
         $config = portal_sso_config();
         $auth = $_SESSION['portal_auth'];
         if (!is_array($auth) || !portal_sso_enabled($config) || ($auth['connection'] ?? '') !== portal_sso_fingerprint($config)
-            || !PortalSessionAccess\allowed($config, $auth['sub'] ?? null, portal_sso_fingerprint($config), 'portal_sso_request')) {
-            unset($_SESSION['user_id'], $_SESSION['credential'], $_SESSION['expires'], $_SESSION['portal_auth'], $_SESSION['portal_service_menu'], $_SESSION['portal_access_check']);
+            || !PortalSessionAccess\sessionAllowed($config, $auth['sub'] ?? null, portal_sso_fingerprint($config), 'portal_sso_request',null,$_SESSION['portal_service_menu']['ticket']??null)) {
+            unset($_SESSION['user_id'], $_SESSION['credential'], $_SESSION['expires'], $_SESSION['portal_auth'], $_SESSION['portal_service_menu'], $_SESSION['portal_access_check']);$_SESSION['portal_signed_out']=true;
             return null;
         }
     }
@@ -36,6 +37,7 @@ function current_user(): ?array {
 }
 function require_login(): array {
     $user = current_user();
+    if(($_SERVER['HTTP_X_PORTAL_SESSION_CHECK']??'')==='1'){header('Cache-Control: no-store');header('Content-Type: application/json');echo json_encode(['active'=>$user!==null,'sso'=>isset($_SESSION['portal_auth'])]);exit;}
     if (!$user) {
         require_once __DIR__.'/saml/SamlSp.php';
         $_SESSION['portal_return_to']=PortalSuiteSaml\SamlSp::returnTarget($_SERVER['REQUEST_URI']??null,'projects');

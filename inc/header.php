@@ -41,7 +41,7 @@ $documentTitle = ($pageTitle !== '' && $pageTitle !== APP_NAME ? $pageTitle . ' 
 ?>
 <!doctype html>
 <html lang="de" data-theme-default="<?= e($portalBrand['theme'] ?? 'system') ?>">
-<head><link rel="stylesheet" href="<?= e(app_asset_url('assets/css/suite-ui.css')) ?>"><script src="<?= e(app_asset_url('assets/js/suite-ui.js')) ?>"></script><link rel="stylesheet" href="<?= e(app_asset_url('assets/js/password-visibility.css')) ?>?v=2"><script src="<?= e(app_asset_url('assets/js/password-visibility.js')) ?>?v=2" defer></script>
+<head><?php if($showPortalServices&&isset($_SESSION['portal_auth'])): ?><meta name="portal-session-watch" content="1"><script src="<?= e(app_asset_url('assets/js/session-watch.js')) ?>" defer></script><?php endif ?><link rel="stylesheet" href="<?= e(app_asset_url('assets/css/suite-ui.css')) ?>"><script src="<?= e(app_asset_url('assets/js/suite-ui.js')) ?>"></script><link rel="stylesheet" href="<?= e(app_asset_url('assets/js/password-visibility.css')) ?>?v=2"><script src="<?= e(app_asset_url('assets/js/password-visibility.js')) ?>?v=2" defer></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= e($documentTitle) ?></title><link rel="icon" type="image/png" sizes="32x32" href="<?= e(app_asset_url('assets/stromplaner-tab.png')) ?>">
